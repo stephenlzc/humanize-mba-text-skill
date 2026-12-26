@@ -197,9 +197,8 @@ def render_comparison_markdown(
     for name in all_names:
         b_cv = before_sections.get(name, {}).get("mean_cv", 0.0)
         a_cv = after_sections.get(name, {}).get("mean_cv", 0.0)
-        lines.append(
-            f"| {(name or '(正文)')[:40].replace('|', '\\|')} | {b_cv:.3f} | {a_cv:.3f} | {_delta(a_cv, b_cv)} |"
-        )
+        name_cell = (name or "(正文)")[:40].replace("|", "\\|")
+        lines.append(f"| {name_cell} | {b_cv:.3f} | {a_cv:.3f} | {_delta(a_cv, b_cv)} |")
 
     lines.extend(["", "## 改写前句长分布", ""])
     for label, count in (before_cv.get("sentence_length_histogram") or {}).items():
