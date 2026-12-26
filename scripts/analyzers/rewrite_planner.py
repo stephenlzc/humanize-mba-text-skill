@@ -47,6 +47,9 @@ class ModifyEntry:
     recommended_replacements: list[str]
     target_word_count_range: tuple[int, int]
     before_after_example: dict | None = None
+    kind: str = "analyzer"
+    line_number: int = 0
+    count: int = 1
 
     def to_dict(self) -> dict:
         data = asdict(self)
@@ -227,17 +230,13 @@ def _lookup_rule_suggestion(analyzer_id: str) -> list[str]:
     ``references/rules/`` so we can map them back to suggestion bullets.
     """
     rules = _get_rules()
-    bucket: list[str] = []
     for category in rules.get("categories", []):
         if category.get("id") == analyzer_id:
-            bucket.extend(category.get("rewrite_principles", []))
-    if not bucket:
-        for category in rules.get("categories", []):
-            rewrites = category.get("rewrite_principles", [])
-            if rewrites:
-                bucket = list(rewrites)
-                break
-    return bucket
+            return list(category.get("rewrite_principles", []))
+    # Never fall back to an unrelated category's advice (e.g. telling the user
+    # to remove emphasis words for a sentence-length issue). An empty list lets
+    # the caller keep the issue's own suggestion.
+    return []
 
 
 def _lookup_before_after_example(analyzer_id: str) -> dict | None:
@@ -309,8 +308,66 @@ def merge_plans(plans: Iterable[Sequence[AnalyzerIssue] | AnalyzerReport]) -> li
     return build_modify_plan(collected)
 
 
+def _get_category_map() -> dict[str, dict]:
+    return {c["id"]: c for c in _get_rules().get("categories", [])}
+
+
+def build_regex_modify_plan(matches: Iterable, rules: dict | None = None) -> list[ModifyEntry]:
+    """Group regex ``PatternMatch`` items by category into ``ModifyEntry`` rows.
+
+    Grouping keeps the plan concise (one row per triggered rule category instead
+    of dozens of duplicate rows for repeated buzzwords) while preserving the
+    invariant that the plan is non-empty if and only if regex issues exist.
+    """
+    category_map = (
+        {c["id"]: c for c in rules.get("categories", [])}
+        if rules is not None
+        else _get_category_map()
+    )
+    grouped: dict[str, list] = {}
+    for m in matches:
+        pid = getattr(m, "pattern_type", None) if not isinstance(m, dict) else m.get("pattern_type")
+        if pid in category_map:
+            grouped.setdefault(pid, []).append(m)
+
+    entries: list[ModifyEntry] = []
+    severity_rank = {"high": 0, "medium": 1, "low": 2}
+    for pid, items in grouped.items():
+        cat = category_map[pid]
+        principles = list(cat.get("rewrite_principles") or [])
+        first = items[0]
+        line_no = first.get("line_number", 1) if isinstance(first, dict) else getattr(first, "line_number", 1)
+        evidence = (first.get("context") or first.get("content", "")) if isinstance(first, dict) else (getattr(first, "context", "") or getattr(first, "content", ""))
+        examples = cat.get("examples") or []
+        example = (
+            {"before": examples[0]["before"], "after": examples[0]["after"]}
+            if examples and isinstance(examples[0], dict) and "before" in examples[0] and "after" in examples[0]
+            else None
+        )
+        phrase_repl = list(cat.get("phrase_replacements") or [])
+        entries.append(
+            ModifyEntry(
+                analyzer_id=pid,
+                severity=cat.get("severity", "medium"),
+                location=f"line:{line_no}",
+                evidence=str(evidence)[:80],
+                suggestion="；".join(principles) or cat.get("description", ""),
+                rewrite_template=principles[0] if principles else "按上下文改写，保留原意与数据。",
+                recommended_replacements=phrase_repl[:4] or principles[:2],
+                target_word_count_range=(10, 80),
+                before_after_example=example,
+                kind="regex",
+                line_number=line_no,
+                count=len(items),
+            )
+        )
+    entries.sort(key=lambda e: (severity_rank.get(e.severity, 3), e.line_number, e.analyzer_id))
+    return entries
+
+
 __all__ = [
     "ModifyEntry",
     "build_modify_plan",
+    "build_regex_modify_plan",
     "merge_plans",
 ]

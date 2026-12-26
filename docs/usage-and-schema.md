@@ -1,0 +1,53 @@
+# v2.0 使用契约与统一 JSON 说明
+
+本文档说明 v2.0 统一后的命令行契约、JSON 字段结构与评分口径。所有命令均经过 `tests/test_unified_pipeline.py` 与 GitHub Actions 实测。
+
+## 1. 为什么收敛到单一管线
+
+v1.x 同时存在 `detect_ai_patterns.py`（592 行）与 `multi_detector.py`（1151 行）两套引擎：
+
+- `ai_score`（0–100）、`final_probability`（0–1）、`humanization_score`（0–1）口径互不一致，甚至同一段文本同时出现「AI 53.2%」和「人类化 90%」；
+- `multi_detector.py` 直接以脚本方式运行会因 `sys.path` 缺少项目根目录而报 `ModuleNotFoundError`；
+- `feedback_generator.py` 只识别旧版信封格式，把统一报告或 `plan.json` 传进去会静默输出「0.0%、低风险、0 问题」。
+
+v2.0 后：
+
+- 底层只有 `scripts.detect_ai_patterns.AIPatternDetector` 一套引擎；`multi_detector.py` 与 `feedback_generator.py` 保留同名 CLI 与类接口作为兼容层，任何旧调用都能正常工作且与主引擎结果一致。
+- TOML 规则在进程内只解析一次（`lru_cache`），正则在初始化时预编译，散文统计与语义链分析在一次报告中只执行一遍。
+- 所有 `matches`（含正则与统计/链分析器）都有真实 `line_number`（≥1）与 `char_start` / `char_end` 偏移。
+
+## 2. 统一 JSON 报告结构
+
+`detect_ai_patterns.py -f json` 的输出顶层结构：
+
+| 字段 | 说明 |
+| --- | --- |
+| `schema_version` | 固定为 `"2.0"` |
+| `summary` | `total_issues` / `high_severity` / `medium_severity` / `low_severity` / `detected_chapter` / `ai_score`（0–100 规则密度分）/ `risk_level`（`high` ≥70、`medium` 40–69.9、`low` <40）/ `score_note` |
+| `metrics` | `connector_density`、`sentence_length_std`、`sentence_cv`、`paragraph_cv` 及散文/语义链各项计数 |
+| `matches` | 全部问题命中列表，每项含 `pattern_name`、`pattern_type`、`line_number`、`content`、`suggestion`、`severity`、`context`、`char_start`、`char_end`、`weight` |
+| `high_risk_annotations` | 按句聚合的高风险标注（v1.4 起）：一句一行，附触发规则、短语替换建议与示例改写对，供 LLM 直接逐句消费 |
+| `modify_plan` | 覆盖**正则规则与统计/链分析器**的统一改写计划，按严重度排序；**`modify_plan` 为空当且仅当 `matches` 为空** |
+| `chapter_specific_advice` | 按章节类型给出的针对性表达建议 |
+| `cv_report_markdown` | 段落级句长 CV Markdown 片段 |
+
+`multi_detector.py -f json` 的输出是**超集信封**：除 `fusion_result` 与 `modification_plan`（兼容旧读取方）外，同时包含顶层的 `matches`、`summary`、`modify_plan`，因此可以直接传给 `feedback_generator.py`。`--plan` 写出的也是这份完整信封，不再是不兼容的孤立片段。
+
+### 分数口径
+
+`ai_score` 是**启发式规则命中密度分**：`Σ(severity_base × category_weight)` 按每百字归一化后截断到 0–100，其中 `severity_base` 为 `high=3 / medium=2 / low=1`，`category_weight` 来自 TOML 类别里的 `weight`（v1.x 中该字段曾被读取但未参与主检测器算分，v2.0 起真正生效）。
+
+它**不是**知网、维普或任何第三方平台的 AIGC 概率，也不承诺任何送检分数。兼容层中的 `final_probability = ai_score / 100`、`humanization_score = 1 - final_probability` 仅是同源数值换算，二者之和恒为 1。
+
+## 3. 自动修复的安全边界
+
+`feedback_generator.py --apply` 的设计原则是「宁可不改，绝不改坏」：
+
+1. **白名单替换**：只执行代码内置的中英文/数字间空格清理与行尾空白压缩，**忽略 JSON 中传入的任何自定义 `pattern` / `replacement`**，永不删除词语；
+2. **不覆盖原稿**：无论输入是 `.txt` 还是 `.md`，都写入同目录 `<文件名>_fixed.txt`（修复了 v1.5 中 `replace(".txt", "_fixed.txt")` 对非 `.txt` 文件覆盖原稿的 bug）；
+3. **事实锚点复核**：写入前调用 `scripts/fact_guard.py` 比对改写前后的数字、引用、图表号，确认无丢失后才落盘。
+
+## 4. 已知的方法边界
+
+- 正则与规则窗口分析器擅长定位「显性套话、连接词密度、三段式重复、缺来源断言」；名为 `semantic_chain` 的模块本质上仍是跨段规则共现与字面重合度统计，不等于大模型的语义理解。
+- 更深层的「这句因果是否成立、这段文献综述有没有真正的对话」，应由宿主大模型按 `references/rewrite-guide.md` 与姐妹项目的判断标准进行评审，脚本负责提供定位与事实校验，不替代判断。

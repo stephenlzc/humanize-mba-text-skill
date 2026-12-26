@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install optional lxml for Word track-changes tests
+        run: python -m pip install --upgrade pip && python -m pip install "lxml>=4.6"
+
+      - name: Run unit tests
+        run: PYTHONPATH=. python -m unittest discover -s tests -v
+
+      - name: Smoke test documented CLI pipeline (clean directory)
+        run: |
+          TMPDIR=$(mktemp -d)
+          cp examples/cv_before.txt "$TMPDIR/input.txt"
+          python3 scripts/detect_ai_patterns.py "$TMPDIR/input.txt" -o "$TMPDIR/report.json"
+          python3 scripts/multi_detector.py "$TMPDIR/input.txt" --format json -o "$TMPDIR/det.json"
+          python3 scripts/feedback_generator.py "$TMPDIR/report.json" --text "$TMPDIR/input.txt" -o "$TMPDIR/fb_from_main.md"
+          python3 scripts/feedback_generator.py "$TMPDIR/det.json" --text "$TMPDIR/input.txt" -o "$TMPDIR/fb_from_multi.md"
+          python3 scripts/fact_guard.py --original examples/cv_before.txt --revised examples/cv_before.txt
+          python3 - "$TMPDIR" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          for name in ("report.json", "det.json"):
+              json.loads((root / name).read_text(encoding="utf-8"))
+          for name in ("fb_from_main.md", "fb_from_multi.md"):
+              text = (root / name).read_text(encoding="utf-8")
+              assert "发现问题数**: 0" not in text, f"unexpected zero issues in {name}"
+          print("Smoke test passed.")
+          PY

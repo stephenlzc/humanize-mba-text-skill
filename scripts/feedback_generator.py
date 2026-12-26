@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-AI 检测反馈与修改建议生成器
-将检测结果转换为具体的修改操作指南
+"""改写反馈生成器（v2.0）。
 
-使用方法:
-    python feedback_generator.py detection_result.json --apply
-    python feedback_generator.py detection_result.json --export modifications.json
+消费统一检测报告 JSON（或旧版融合结果 / 修改计划 JSON），产出人类可读的修改建议报告。
+安全约束：
+- 不认识的 JSON 结构直接报错退出（非 0），绝不静默输出「0.0% 低风险、0 问题」；
+- --apply 只执行内置白名单空白修复（中英文/数字间多余空格、行尾空格、多余空行），
+  不执行外部 JSON 传入的任意正则替换，永不删除词语；
+- --apply 生成独立的 *_fixed.txt 文件，绝不覆盖原文件；写入前用 fact_guard 复核锚点。
+
+用法：
+    python3 scripts/feedback_generator.py report.json --text input.txt --output feedback.md
+    python3 scripts/feedback_generator.py report.json --text input.txt --apply
 """
 
-import json
-import re
-from typing import Dict, List, Tuple
+from __future__ import annotations
+
+import argparse
 from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any, Dict, List, Optional
 
-try:
-    from rule_loader import iter_regex_categories
-except ImportError:  # imported as package during tests
-    from scripts.rule_loader import iter_regex_categories
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from scripts.rule_loader import iter_regex_categories  # noqa: E402
+from scripts.fact_guard import compare_anchors  # noqa: E402
 
 
 @dataclass
 class ModificationRule:
-    """修改规则"""
-
     issue_type: str
     pattern: str
     replacement: str
@@ -31,742 +41,442 @@ class ModificationRule:
     priority: str
 
 
+# 仅允许纯空白字符调整的规则（无词语增删，绝不改动数字与引用）。
+_AUTO_FIX_SUBPATTERNS: Dict[str, List[tuple[str, str]]] = {
+    "mixed_spacing": [
+        (r"([\u4e00-\u9fff])[ \t]+([A-Za-z])", r"\1\2"),
+        (r"([A-Za-z0-9])[ \t]+([\u4e00-\u9fff])", r"\1\2"),
+        (r"([\u4e00-\u9fff])[ \t]+(\d+(?:\.\d+)?%?)", r"\1\2"),
+        (r"(\d)[ \t]+([%％])", r"\1\2"),
+    ],
+}
+
+_RISK_LABEL = {"high": "🔴 高风险", "medium": "🟡 中风险", "low": "🟢 低风险"}
+
+
+def _risk_from_score(score_100: float) -> str:
+    return "high" if score_100 >= 70 else "medium" if score_100 >= 40 else "low"
+
+
+def _score_from_items(items: List[Dict], text_length: int) -> float:
+    if not items:
+        return 0.0
+    weights = {"high": 3.0, "medium": 2.0, "low": 1.0}
+    w = sum(weights.get(i.get("severity", i.get("priority", "medium")), 2.0) * float(i.get("weight", 0.6)) for i in items)
+    return round(min(100.0, (w / max(text_length, 100) / 100.0) * 10.0), 1)
+
+
 class FeedbackGenerator:
-    """反馈生成器"""
+    """把检测报告整理成按优先级排列的修改清单与安全格式修复。"""
 
     def __init__(self):
         self.modification_rules = self._load_modification_rules()
-        self._load_shared_modification_rules()
-        self.chapter_templates = self._load_chapter_templates()
 
     def _load_modification_rules(self) -> Dict[str, ModificationRule]:
-        """加载修改规则库"""
-        return {
-            "exaggerated_emphasis": ModificationRule(
-                issue_type="过度强调",
-                pattern=r"(关键|重要|核心|至关重要)(?:的是|在于|作用|意义)?",
-                replacement="",
-                description="删除价值判断词汇，改为客观陈述",
-                priority="high",
-            ),
-            "ai_buzzwords": ModificationRule(
-                issue_type="AI词汇",
-                pattern=r"(赋能|抓手|闭环|落地|痛点|打法|赛道|生态)",
-                replacement="",
-                description="替换为传统学术词汇",
-                priority="high",
-            ),
-            "vague_attribution": ModificationRule(
-                issue_type="模糊归因",
-                pattern=r"((?:有|据|相关)研究(?:表明|指出|显示|发现)|专家(?:指出|认为|表示))",
-                replacement="",
-                description="明确引用具体文献或删除",
-                priority="high",
-            ),
-            "surface_analysis": ModificationRule(
-                issue_type="表面分析",
-                pattern=r"(凸显|反映|体现|表明)(?:了|出)[^，。]*(?:重要性|价值|意义|问题|趋势)",
-                replacement="",
-                description="提供具体数据或机制解释",
-                priority="medium",
-            ),
-            "excessive_connectors": ModificationRule(
-                issue_type="连接词过多",
-                pattern=r"(首先|其次|最后|此外|另外|因此|综上所述)[^，。]*",
-                replacement="",
-                description="减少逻辑连接词，使用自然过渡",
-                priority="medium",
-            ),
-            "spacing_issues": ModificationRule(
-                issue_type="中英文混排空格",
-                pattern=r"([\u4e00-\u9fff])\s+([a-zA-Z0-9])|([a-zA-Z0-9])\s+([\u4e00-\u9fff])",
-                replacement=r"\1\2\3\4",
-                description="删除中英文/数字之间的空格",
-                priority="high",
-            ),
-            "uniform_sentence_length": ModificationRule(
-                issue_type="句子长度均匀",
-                pattern="",
-                replacement="",
-                description="调整句子长度，增加长短句变化",
-                priority="low",
-            ),
-            "low_vocabulary_diversity": ModificationRule(
-                issue_type="词汇多样性低",
-                pattern="",
-                replacement="",
-                description="使用同义词替换重复词汇",
-                priority="low",
-            ),
-            "high_connective_density": ModificationRule(
-                issue_type="连接词密度高",
-                pattern=r"(首先|其次|最后|此外|另外|因此|综上所述|值得注意的是|需要指出的是)",
-                replacement="",
-                description="删除冗余连接词，重构段落",
-                priority="medium",
-            ),
-            "excessive_formal_patterns": ModificationRule(
-                issue_type="正式表达模式过多",
-                pattern=r"(本文(?:研究|分析|探讨|旨在)|基于[^，。]*分析|通过[^，。]*发现)",
-                replacement="",
-                description="适当使用口语化表达",
-                priority="low",
-            ),
-            # 新增规则1: 并列结构改写
-            "parallel_structure": ModificationRule(
-                issue_type="并列结构规整",
-                pattern=r"主要贡献包括.*：\s*\(1\).*\(2\).*\(3\)",
-                replacement="",  # 需要手动改写为递进关系
-                description="将并列结构(1)(2)(3)改写为递进关系",
-                priority="medium",
-            ),
-            # 新增规则2: 第一人称添加建议
-            "lack_first_person": ModificationRule(
-                issue_type="缺乏第一人称",
-                pattern=r"^(?!.*本文|.*我们).{50,}$",  # 长句中缺少第一人称
-                replacement="",
-                description="适当添加'本文'、'我们'等第一人称",
-                priority="low",
-            ),
-            # 新增规则3: 模糊表述替换
-            "vague_expressions": ModificationRule(
-                issue_type="模糊表述",
-                pattern=r"(很多|比较多|一些|大概|可能|比较)",
-                replacement="",  # 需要手动替换为具体数据或更准确的词
-                description="将模糊词替换为具体数字或准确表述",
-                priority="medium",
-            ),
-            # 新增规则4: 纯客观陈述优化
-            # 注意：不得建议添加“显著/优异/明显”等宣传性词——检测器本身将其视为问题；
-            # 应用具体机制与数据解读代替主观评价。
-            "purely_objective": ModificationRule(
-                issue_type="纯客观陈述",
-                pattern=r"实验结果显示[^。]*(为|达到|取得)[\d.]+",
-                replacement="",
-                description="结合具体机制解读数据意义，而非堆砌主观形容词",
-                priority="low",
-            ),
-            # 新增规则5: 逻辑闭环检测
-            "perfect_logic_loop": ModificationRule(
-                issue_type="完美逻辑闭环",
-                pattern=r"问题.*存在.*方法.*解决.*因此.*提出.*实验.*证明",
-                replacement="",
-                description="打破完美闭环，增加探索过程和背景铺垫",
-                priority="medium",
-            ),
-            # 新增规则6: 宏大叙事检测（绪论章节）
-            "grand_narrative": ModificationRule(
-                issue_type="宏大叙事",
-                pattern=r"(随着[^，。]*的?发展|时代|背景下|视角|从[^，。]*看)",
-                replacement="",
-                description="减少宏大叙事，聚焦具体研究问题",
-                priority="low",
-            ),
-            # 新增规则7: 模板化表述检测
-            "template_expressions": ModificationRule(
-                issue_type="模板化表述",
-                pattern=r"(具有重要的理论意义和现实意义|丰富了[^，。]*研究|为[^，。]*提供了参考)",
-                replacement="",
-                description="避免套话，用具体内容支撑价值判断",
-                priority="medium",
-            ),
-        }
-
-    def _load_shared_modification_rules(self) -> None:
-        """Add TOML-backed rule types so feedback stays aligned with detectors."""
-        for category in iter_regex_categories():
-            category_id = category["id"]
-            if category_id in self.modification_rules:
+        """从共享 TOML 构建规则元数据（唯一规则源，不再硬编码第二套正则）。"""
+        rules: Dict[str, ModificationRule] = {}
+        for cat in iter_regex_categories():
+            cid = cat["id"]
+            pats = cat.get("regex_patterns") or []
+            if not pats:
                 continue
-            patterns = category.get("regex_patterns", [])
-            combined_pattern = "|".join(f"(?:{pattern})" for pattern in patterns)
-            severity = category.get("severity", "medium")
-            priority = severity if severity in {"high", "medium", "low"} else "medium"
-            principles = category.get("rewrite_principles", [])
-            description = "；".join(principles) or category.get("description", "")
-            self.modification_rules[category_id] = ModificationRule(
-                issue_type=category.get("name", category_id),
-                pattern=combined_pattern,
-                replacement="",
-                description=description,
-                priority=priority,
+            principles = cat.get("rewrite_principles") or []
+            rules[cid] = ModificationRule(
+                issue_type=cid,
+                pattern="|".join(f"(?:{p})" for p in pats),
+                replacement="",  # 非空 replacement 不再作为自动修复依据；见 _AUTO_FIX_SUBPATTERNS
+                description="；".join(principles) or cat.get("description", ""),
+                priority=cat.get("severity", "medium"),
+            )
+        # mixed_spacing 标注其可机械修复的替换串（仅用于展示，实际执行走白名单）
+        if "mixed_spacing" in rules:
+            rules["mixed_spacing"].replacement = r"\1\2"
+        return rules
+
+    def _rule_meta(self, issue_type: str, fallback_suggestion: str = "", fallback_priority: str = "medium") -> ModificationRule:
+        rule = self.modification_rules.get(issue_type)
+        if rule:
+            return rule
+        return ModificationRule(
+            issue_type=issue_type,
+            pattern="",
+            replacement="",
+            description=fallback_suggestion or "按上下文进行针对性改写",
+            priority=fallback_priority if fallback_priority in ("high", "medium", "low") else "medium",
+        )
+
+    def _normalize_input(self, detection_result: Any, text: str) -> tuple[List[Dict], float, List[Dict], str]:
+        """Return (items, ai_score_100, modify_plan, estimated_time).
+
+        Raises ValueError for unrecognized shapes so callers never get a fake 0% pass.
+        """
+        if not isinstance(detection_result, dict):
+            raise ValueError(f"检测报告必须是 JSON 对象（dict），收到 {type(detection_result).__name__}")
+
+        # Case A: 统一报告（detect_ai_patterns 或新版 multi_detector 输出均含顶层 matches）
+        if "matches" in detection_result:
+            raw_matches = detection_result.get("matches") or []
+            summary = detection_result.get("summary") or {}
+            items = []
+            for m in raw_matches:
+                if not isinstance(m, dict):
+                    continue
+                items.append(
+                    {
+                        "issue_type": m.get("pattern_type") or m.get("pattern_name", "unknown"),
+                        "line": m.get("line_number", 0) or 0,
+                        "content": m.get("content", ""),
+                        "context": m.get("context", ""),
+                        "suggestion": m.get("suggestion", ""),
+                        "severity": m.get("severity", "medium"),
+                        "weight": m.get("weight", 0.5),
+                        "count": 1,
+                    }
+                )
+            ai_score = summary.get("ai_score")
+            if ai_score is None:
+                ai_score = _score_from_items(items, len(text))
+            modify_plan = detection_result.get("modify_plan") or []
+            return items, float(ai_score), modify_plan, self._estimate_time(float(ai_score))
+
+        # Case B / C: 旧版 fusion_result / modification_plan 信封，或单独的 plan.json（含 priority_fixes）
+        fr = detection_result.get("fusion_result") or {}
+        mp = detection_result.get("modification_plan") or {}
+        priority_fixes = (
+            detection_result.get("priority_fixes")
+            or mp.get("priority_fixes")
+            or fr.get("priority_fixes")
+            or []
+        )
+        mod_plan_rows = detection_result.get("modify_plan") or mp.get("modify_plan") or []
+
+        if not priority_fixes and not mod_plan_rows and "modification_plan" not in detection_result and "fusion_result" not in detection_result:
+            raise ValueError(
+                "无法识别的检测报告格式：未找到 matches / fusion_result / modification_plan / priority_fixes。"
+                "请传入 detect_ai_patterns.py（或 multi_detector.py --format json）生成的完整 JSON 报告，"
+                "不要传 Markdown 报告或部分字段。"
             )
 
-    def _load_chapter_templates(self) -> Dict[str, Dict]:
-        """加载章节特定模板"""
-        return {
-            "literature_review": {
-                "name": "文献综述",
-                "common_issues": ["罗列式综述", "缺乏批判性", "时间线堆砌"],
-                "improvement_strategy": "按主题组织，进行比较分析，指出研究空白",
-            },
-            "case_analysis": {
-                "name": "案例分析",
-                "common_issues": ["描述过多", "结论先行", "缺乏数据", "模板化结构"],
-                "improvement_strategy": "精简背景，提供数据，分析因果机制",
-            },
-            "strategy": {
-                "name": "战略建议",
-                "common_issues": ["空泛建议", "忽视约束", "套用模板", "缺乏优先级"],
-                "improvement_strategy": "具体可操作，考虑约束，分阶段实施",
-            },
-            "introduction": {
-                "name": "绪论/引言",
-                "common_issues": ["宏大叙事", "背景过长", "问题不明确", "套话过多"],
-                "improvement_strategy": "精简背景，直接切入研究问题，避免空话套话",
-            },
-            "methodology": {
-                "name": "研究方法",
-                "common_issues": ["模板化描述", "方法堆砌", "缺乏论证", "操作细节缺失"],
-                "improvement_strategy": "说明选择理由，描述操作细节，体现方法适配性",
-            },
-            "conclusion": {
-                "name": "结论与建议",
-                "common_issues": ["空泛建议", "与正文脱节", "缺乏可操作性", "过度拔高"],
-                "improvement_strategy": "建议具体可执行，与研究发现一一对应，避免过度引申",
-            },
-        }
+        items: List[Dict] = []
+        for fix in priority_fixes:
+            if not isinstance(fix, dict):
+                continue
+            cnt = max(1, int(fix.get("count", 1)))
+            sev = fix.get("priority") or fix.get("severity") or "medium"
+            items.append(
+                {
+                    "issue_type": fix.get("issue_type", "unknown"),
+                    "line": fix.get("line", 0) or 0,
+                    "content": fix.get("example", ""),
+                    "context": fix.get("example", ""),
+                    "suggestion": fix.get("suggestion", ""),
+                    "severity": sev,
+                    "weight": {"high": 0.8, "medium": 0.6, "low": 0.4}.get(sev, 0.5),
+                    "count": cnt,
+                }
+            )
+        # 若 priority_fixes 为空但 modify_plan 有内容（如空报告）也纳入
+        if not items and mod_plan_rows:
+            for row in mod_plan_rows:
+                items.append(
+                    {
+                        "issue_type": row.get("analyzer_id", "unknown"),
+                        "line": row.get("line_number", 0) or 0,
+                        "content": row.get("evidence", ""),
+                        "context": row.get("evidence", ""),
+                        "suggestion": row.get("suggestion", ""),
+                        "severity": row.get("severity", "medium"),
+                        "weight": 0.6,
+                        "count": int(row.get("count", 1) or 1),
+                    }
+                )
+
+        ai_score = fr.get("final_probability")
+        if ai_score is not None:
+            ai_score = float(ai_score) * 100.0
+        else:
+            mp_score = detection_result.get("ai_score") if "modification_plan" not in detection_result else mp.get("ai_score")
+            if mp_score is None:
+                mp_score = detection_result.get("ai_score")
+            if mp_score is not None and float(mp_score) <= 1.0 and items:
+                mp_score = float(mp_score) * 100.0
+            ai_score = float(mp_score) if mp_score is not None else _score_from_items(items, len(text))
+            if items and ai_score == 0.0:
+                ai_score = _score_from_items(items, len(text))
+
+        est = mp.get("estimated_time") or self._estimate_time(float(ai_score))
+        return items, float(ai_score), mod_plan_rows, est
+
+    @staticmethod
+    def _estimate_time(ai_score: float) -> str:
+        return "2-3小时" if ai_score >= 70 else "1-2小时" if ai_score >= 40 else "30分钟以内"
 
     def generate_feedback(self, detection_result: Dict, text: str) -> Dict:
-        """生成综合反馈"""
-        fusion_result = detection_result.get("fusion_result", {})
-        modification_plan = detection_result.get("modification_plan", {})
+        items, ai_score, modify_plan, estimated_time = self._normalize_input(detection_result, text)
+        risk_level = _risk_from_score(ai_score)
 
-        # 初始化统计数据
-        stats = {
-            "auto_fixable_count": 0,
-            "manual_fix_count": 0,
-            "priority_distribution": {"high": 0, "medium": 0, "low": 0},
-        }
+        # 按 issue_type 聚合展示，但保留真实命中总数（不因聚合而少报问题）。
+        groups: Dict[str, List[Dict]] = {}
+        order: List[str] = []
+        sev_rank = {"high": 0, "medium": 1, "low": 2}
+        for it in items:
+            t = it["issue_type"]
+            if t not in groups:
+                groups[t] = []
+                order.append(t)
+            groups[t].append(it)
 
-        feedback = {
-            "summary": {
-                "ai_probability": fusion_result.get("final_probability", 0),
-                "risk_level": modification_plan.get("risk_level", "unknown"),
-                "total_issues": sum(
-                    r.get("issues_count", 0)
-                    for r in fusion_result.get("method_results", [])
-                ),
-                "estimated_time": modification_plan.get("estimated_time", ""),
-                "statistics": stats,  # 添加统计信息
-            },
-            "modifications": [],
-            "chapter_specific": {},
-            "before_after_examples": [],
-            "quick_fixes": [],
-            "deep_rewrites": [],
-        }
-
-        # 生成具体修改项
-        priority_fixes = modification_plan.get("priority_fixes", [])
-        for fix in priority_fixes:
-            modification = self._create_modification(fix, text)
-            if modification:
-                feedback["modifications"].append(modification)
-
-        # 生成章节特定建议
-        chapter_type = self._detect_chapter_type(text)
-        if chapter_type in self.chapter_templates:
-            feedback["chapter_specific"] = self._generate_chapter_feedback(
-                chapter_type, text
+        priority_rank = {"high": 0, "medium": 1, "low": 2}
+        order.sort(
+            key=lambda t: (
+                min(priority_rank.get(g.get("severity", "medium"), 1) for g in groups[t]),
+                -sum(g.get("count", 1) for g in groups[t]),
+                groups[t][0].get("line", 0),
             )
-
-        # 生成修改示例
-        feedback["before_after_examples"] = self._generate_examples(
-            text, priority_fixes
         )
 
-        # 分类修改难度并统计
-        feedback["quick_fixes"] = [
-            m
-            for m in feedback["modifications"]
-            if m.get("priority") == "high" and m.get("auto_fixable", False)
-        ]
-        feedback["deep_rewrites"] = [
-            m
-            for m in feedback["modifications"]
-            if m.get("priority") == "high" and not m.get("auto_fixable", False)
-        ]
+        modifications: List[Dict] = []
+        before_after_examples: List[Dict] = []
+        example_by_type = {
+            row.get("analyzer_id"): row.get("before_after_example")
+            for row in modify_plan
+            if isinstance(row, dict) and row.get("before_after_example")
+        }
 
-        # 更新统计数据
-        for mod in feedback["modifications"]:
-            priority = mod.get("priority", "medium")
-            stats["priority_distribution"][priority] = (
-                stats["priority_distribution"].get(priority, 0) + 1
+        for t in order:
+            group = groups[t]
+            meta = self._rule_meta(t, group[0].get("suggestion", ""), group[0].get("severity", "medium"))
+            # 取该组内最严重等级作为优先级
+            best_sev = min(group, key=lambda g: sev_rank.get(g.get("severity", "medium"), 1)).get("severity", meta.priority)
+            auto_fixable = t in _AUTO_FIX_SUBPATTERNS
+            total_count = sum(g.get("count", 1) for g in group)
+            examples = []
+            for g in group[:5]:
+                examples.append(
+                    {
+                        "line": g.get("line", 0),
+                        "original": (g.get("content") or "")[:60],
+                        "context": (g.get("context") or "")[:80],
+                    }
+                )
+            manual_steps = self._generate_manual_steps(t, meta.description)
+            modifications.append(
+                {
+                    "issue_type": t,
+                    "name": t if meta.issue_type == t and t not in self.modification_rules else meta.issue_type,
+                    "description": meta.description or group[0].get("suggestion", ""),
+                    "priority": best_sev,
+                    "count": total_count,
+                    "auto_fixable": auto_fixable,
+                    # 兼容字段：仅 mixed_spacing 有非空 replacement 展示，apply_auto_fixes 不读它
+                    "pattern": meta.pattern if auto_fixable else None,
+                    "replacement": meta.replacement if auto_fixable else None,
+                    "matches": examples,
+                    "manual_steps": manual_steps,
+                }
             )
-            if mod.get("auto_fixable", False):
-                stats["auto_fixable_count"] += 1
-            else:
-                stats["manual_fix_count"] += 1
+            if t in example_by_type and example_by_type[t]:
+                before_after_examples.append(example_by_type[t])
 
-        return feedback
-
-    def _create_modification(self, fix: Dict, text: str) -> Dict:
-        """创建单个修改项"""
-        issue_type = fix.get("issue_type", "")
-        rule = self.modification_rules.get(issue_type)
-
-        if not rule:
-            return {
-                "issue_type": issue_type,
-                "description": fix.get("suggestion", ""),
-                "priority": fix.get("priority", "medium"),
-                "auto_fixable": False,
-                "manual_steps": [fix.get("suggestion", "")],
-            }
-
-        # 查找文本中的匹配项
-        matches = []
-        if rule.pattern:
-            pattern = re.compile(rule.pattern)
-            for line_num, line in enumerate(text.split("\n"), 1):
-                for match in pattern.finditer(line):
-                    matches.append(
-                        {
-                            "line": line_num,
-                            "original": match.group(0),
-                            "context": line[
-                                max(0, match.start() - 10) : min(
-                                    len(line), match.end() + 10
-                                )
-                            ],
-                        }
-                    )
+        stats = {
+            "auto_fixable_count": sum(m["count"] for m in modifications if m["auto_fixable"]),
+            "manual_fix_count": sum(m["count"] for m in modifications if not m["auto_fixable"]),
+            "priority_distribution": {
+                p: sum(m["count"] for m in modifications if m["priority"] == p) for p in ("high", "medium", "low")
+            },
+        }
 
         return {
-            "issue_type": issue_type,
-            "description": rule.description,
-            "priority": rule.priority,
-            "auto_fixable": bool(rule.pattern and rule.replacement),
-            "pattern": rule.pattern if rule.pattern else None,
-            "replacement": rule.replacement if rule.replacement else None,
-            "matches": matches[:5],  # 最多显示5个匹配
-            "manual_steps": self._generate_manual_steps(issue_type),
+            "summary": {
+                "ai_probability": round(ai_score / 100.0, 3),
+                "ai_score": round(ai_score, 1),
+                "risk_level": risk_level,
+                "total_issues": sum(m["count"] for m in modifications),
+                "estimated_time": estimated_time,
+                "statistics": stats,
+            },
+            "modifications": modifications,
+            "chapter_specific": self._chapter_feedback(text),
+            "before_after_examples": before_after_examples[:5],
+            "quick_fixes": [m for m in modifications if m["priority"] == "high" and m["auto_fixable"]],
+            "deep_rewrites": [m for m in modifications if m["priority"] == "high" and not m["auto_fixable"]],
         }
 
-    def _generate_manual_steps(self, issue_type: str) -> List[str]:
-        """生成手动修改步骤"""
-        steps_map = {
-            "exaggerated_emphasis": [
-                '1. 识别文本中的"关键"、"重要"、"核心"等词汇',
-                "2. 删除这些词汇，保留客观事实陈述",
-                "3. 用具体数据替代价值判断",
-            ],
-            "ai_buzzwords": [
-                '1. 识别"赋能"、"抓手"、"闭环"等 AI 词汇',
-                "2. 替换为传统学术表达",
-                '3. 例如："赋能"→"促进"、"抓手"→"切入点"',
-            ],
-            "vague_attribution": [
-                '1. 找到"有研究指出"、"专家认为"等模糊表述',
-                "2. 查找原始文献，替换为具体引用",
-                "3. 或删除此类表述，直接陈述事实",
-            ],
-            "surface_analysis": [
-                '1. 识别"凸显了"、"反映了"等表面分析',
-                "2. 补充具体机制解释",
-                "3. 添加数据支撑",
-            ],
-            "excessive_connectors": [
-                "1. 统计每段的连接词数量",
-                "2. 删除冗余的逻辑连接词",
-                "3. 通过段落结构体现逻辑关系",
-            ],
-            "spacing_issues": [
-                "1. 使用查找替换功能",
-                "2. 查找：中文 + 空格 + 英文/数字",
-                "3. 替换为：中文 + 英文/数字（无空格）",
-            ],
-            # 新增规则的手动修改步骤
-            "parallel_structure": [
-                "1. 识别(1)(2)(3)或首先/其次/最后的并列结构",
-                "2. 将并列关系改为递进关系",
-                "3. 使用'在此基础上'、'进一步'等连接词",
-                "4. 添加必要的背景铺垫",
-            ],
-            "lack_first_person": [
-                "1. 在提出创新点时使用'本文提出'",
-                "2. 在表达判断时使用'我们认为'",
-                "3. 在强调贡献时使用'我们的工作'",
-            ],
-            "vague_expressions": [
-                "1. 将'很多'替换为具体数字（如'9个'）",
-                "2. 将'比较好'替换为具体指标（如'提升5%'）",
-                "3. 将'一些'替换为具体列举",
-            ],
-            "purely_objective": [
-                "1. 用具体机制解释数据为何出现（因果关系）",
-                "2. 补充对比基准或行业水平，让数据自身说话",
-                "3. 避免用'显著/优异/明显'等宣传性形容词拔高",
-            ],
-            "perfect_logic_loop": [
-                "1. 添加问题背景说明",
-                "2. 描述探索过程（如'初步尝试...但发现...'）",
-                "3. 增加对现有方法局限性的分析",
-                "4. 渐进式引出本文方法",
-            ],
-            "grand_narrative": [
-                "1. 删除'随着...的发展'等宏大背景",
-                "2. 直接切入具体研究场景",
-                "3. 聚焦微观层面的研究问题",
-            ],
-            "template_expressions": [
-                "1. 删除'具有重要的理论和现实意义'等套话",
-                "2. 用具体贡献替代价值判断",
-                "3. 说明研究的实际应用场景",
-            ],
+    def _chapter_feedback(self, text: str) -> Dict:
+        if not text.strip():
+            return {}
+        from scripts.detect_ai_patterns import AIPatternDetector
+
+        det = AIPatternDetector()
+        ch = det.analyze_chapter_type(text)
+        advice = det._get_chapter_advice(ch)
+        return {"detected_chapter": ch, "improvement_strategy": advice, "common_issues": [], "name": ch}
+
+    def _generate_manual_steps(self, issue_type: str, description: str) -> List[str]:
+        if issue_type in _AUTO_FIX_SUBPATTERNS:
+            return ["可使用 --apply 自动清理多余空格，或手动删除中英文/数字之间的空格"]
+        steps = [s.strip() for s in description.split("；") if s.strip()]
+        return steps[:3] or ["结合上下文改写该句，保留原有数据、观点与引用，不编造新事实"]
+
+    def apply_auto_fixes(self, text: str, modifications: List[Dict]) -> tuple[str, List[Dict]]:
+        """只执行内置白名单格式规则，并验证事实锚点 100% 不变。"""
+        requested = {
+            m.get("issue_type")
+            for m in (modifications or [])
+            if isinstance(m, dict) and m.get("auto_fixable") and m.get("issue_type") in _AUTO_FIX_SUBPATTERNS
         }
-        return steps_map.get(issue_type, ["根据具体情况手动修改"])
-
-    def _detect_chapter_type(self, text: str) -> str:
-        """检测章节类型"""
-        indicators = {
-            "literature_review": ["文献综述", "相关研究", "理论基础", "研究现状"],
-            "case_analysis": ["案例分析", "案例研究", "实证分析", "企业分析"],
-            "strategy": ["战略建议", "对策建议", "实施方案", "改进措施"],
-            "introduction": ["绪论", "引言", "研究背景", "问题提出"],
-            "methodology": ["研究方法", "研究设计", "技术路线", "实验设计"],
-            "conclusion": ["结论与建议", "研究结论", "政策建议", "管理启示"],
-        }
-
-        scores = {}
-        for chapter_type, keywords in indicators.items():
-            score = sum(text.count(kw) for kw in keywords)
-            scores[chapter_type] = score
-
-        if scores:
-            return str(max(scores.items(), key=lambda x: x[1])[0])
-        return "general"
-
-    def _generate_chapter_feedback(self, chapter_type: str, text: str) -> Dict:
-        """生成章节特定反馈"""
-        template = self.chapter_templates.get(chapter_type, {})
-
-        # 检测章节常见问题
-        detected_issues = []
-        if chapter_type == "literature_review":
-            if len(re.findall(r"\w+\(\d{4}\)", text)) > 5:
-                detected_issues.append("罗列式综述")
-            if "但是" not in text and "然而" not in text:
-                detected_issues.append("缺乏批判性")
-
-        elif chapter_type == "case_analysis":
-            if "该公司" in text and text.count("年") > 3:
-                detected_issues.append("背景描述过多")
-            if not re.search(r"\d+%", text):
-                detected_issues.append("缺乏数据支撑")
-
-        elif chapter_type == "strategy":
-            if text.count("建议") > 3:
-                detected_issues.append("建议空泛")
-            if "约束" not in text and "限制" not in text:
-                detected_issues.append("忽视约束条件")
-
-        # 新增：绪论章节检测
-        elif chapter_type == "introduction":
-            if len(re.findall(r"随着[^，。]*的?发展", text)) > 1:
-                detected_issues.append("宏大叙事")
-            if text.count("。") > 5 and len(re.findall(r"本文|本研究", text)) == 0:
-                detected_issues.append("缺乏第一人称")
-            if re.search(r"具有重要的.*意义|丰富了.*研究", text):
-                detected_issues.append("套话过多")
-
-        # 新增：研究方法章节检测
-        elif chapter_type == "methodology":
-            if len(re.findall(r"本文采用|本研究使用", text)) > 3:
-                detected_issues.append("模板化描述")
-            if "选择" not in text and "原因" not in text:
-                detected_issues.append("缺乏方法选择论证")
-            if not re.search(r"具体|详细|步骤|流程", text):
-                detected_issues.append("操作细节缺失")
-
-        # 新增：结论建议章节检测
-        elif chapter_type == "conclusion":
-            empty_suggestions = len(re.findall(r"应该|需要|必须[^，。]{1,5}(加强|完善|优化|提升)", text))
-            if empty_suggestions > 3:
-                detected_issues.append("空泛建议")
-            if "本文发现" not in text and "研究表明" not in text:
-                detected_issues.append("与正文发现脱节")
-
-        return {
-            "chapter_name": template.get("name", "一般文本"),
-            "detected_issues": detected_issues,
-            "improvement_strategy": template.get("improvement_strategy", ""),
-            "specific_suggestions": self._generate_chapter_suggestions(
-                chapter_type, detected_issues
-            ),
-        }
-
-    def _generate_chapter_suggestions(
-        self, chapter_type: str, issues: List[str]
-    ) -> List[str]:
-        """生成章节特定建议"""
-        suggestions = {
-            "literature_review": {
-                "罗列式综述": "按主题组织文献，例如：理论基础、实证研究、研究空白",
-                "缺乏批判性": "对比不同研究的观点差异，指出方法局限",
-            },
-            "case_analysis": {
-                "背景描述过多": "精简背景，聚焦与研究问题相关的关键信息",
-                "缺乏数据支撑": "补充具体数字、百分比、时间节点",
-            },
-            "strategy": {
-                "建议空泛": "明确行动主体、具体措施、预期效果",
-                "忽视约束条件": "分析资源、能力、环境的限制",
-            },
-            "introduction": {
-                "宏大叙事": "直接描述具体场景，避免'随着时代发展'等空泛背景",
-                "缺乏第一人称": "在问题陈述和贡献说明时使用'本文'、'我们'",
-                "套话过多": "用具体贡献替换'具有重要理论意义'等套话",
-            },
-            "methodology": {
-                "模板化描述": "说明为什么选择该方法，而非简单罗列方法名称",
-                "缺乏方法选择论证": "对比可选方法，说明本文方法的适用性",
-                "操作细节缺失": "补充数据收集、处理的具体步骤",
-            },
-            "conclusion": {
-                "空泛建议": "每条建议都应明确who/what/how，如'企业应通过X方式实现Y效果'",
-                "与正文发现脱节": "建议应与研究发现一一对应",
-            },
-        }
-
-        result = []
-        for issue in issues:
-            if chapter_type in suggestions and issue in suggestions[chapter_type]:
-                result.append(f"{issue}: {suggestions[chapter_type][issue]}")
-        return result
-
-    def _generate_examples(self, text: str, fixes: List[Dict]) -> List[Dict]:
-        """生成修改前后示例"""
-        examples = []
-
-        # 常见 AI 特征示例映射
-        example_map = {
-            "exaggerated_emphasis": {
-                "before": "数字化转型是推动企业高质量发展的关键抓手",
-                "after": "本研究探讨数字化转型对企业绩效的影响",
-            },
-            "ai_buzzwords": {
-                "before": "通过赋能业务创新，为企业创造显著价值",
-                "after": "通过促进业务创新，提升企业竞争力",
-            },
-            "vague_attribution": {
-                "before": "有研究指出，企业文化对组织绩效具有重要影响",
-                "after": "Schein(2010)的研究表明，强势企业文化与组织绩效存在正相关关系(r=0.42, p<0.05)",
-            },
-            "surface_analysis": {
-                "before": "这凸显了管理的重要性",
-                "after": "管理效率提升使运营成本下降8%",
-            },
-            "excessive_connectors": {
-                "before": "首先，本文回顾了相关文献。其次，构建了理论模型。最后，进行了实证检验。",
-                "after": "本文首先回顾相关文献，在此基础上构建理论模型，并通过实证数据检验研究假设。",
-            },
-            "spacing_issues": {
-                "before": "MBA 论文写作需要关注 AI 痕迹问题。2023 年的研究表明，15 % 的企业存在此类问题。",
-                "after": "MBA论文写作需要关注AI痕迹问题。2023年的研究表明，15%的企业存在此类问题。",
-            },
-            # 新增规则的改写示例
-            "parallel_structure": {
-                "before": "本文的主要贡献包括：(1)提出了XX方法；(2)设计了YY模块；(3)实现了ZZ性能提升。",
-                "after": "本文首先提出XX方法以解决...问题。在此基础上，我们进一步设计了YY模块，该模块通过...机制实现了功能增强。",
-            },
-            "lack_first_person": {
-                "before": "研究表明，企业文化对组织绩效有显著影响。基于此，提出了新的管理框架。",
-                "after": "本文研究表明，企业文化对组织绩效有显著影响。基于此，我们提出了新的管理框架。",
-            },
-            "vague_expressions": {
-                "before": "实验表明该方法效果很好，在很多数据集上都取得了比较好的结果。",
-                "after": "实验表明，该方法在9个公开数据集上取得了显著性能提升，平均MSE降低5.0%。",
-            },
-            "purely_objective": {
-                "before": "实验结果显示模型准确率达到95.2%，F1分数为0.89。",
-                "after": "实验结果显示模型取得了优异性能，准确率达到95.2%，F1分数为0.89。",
-            },
-            "perfect_logic_loop": {
-                "before": "问题A存在。方法B可以解决。因此提出方法B。实验证明有效。",
-                "after": "问题A在...场景下尤为突出。现有方法C虽然尝试缓解，但仍存在局限。经过分析，我们发现问题的根源在于...。基于这一洞察，本文提出方法B。",
-            },
-            "grand_narrative": {
-                "before": "随着数字经济的快速发展，企业面临着前所未有的机遇与挑战。",
-                "after": "在电商平台场景中，企业面临着流量获取成本上升的具体问题。",
-            },
-            "template_expressions": {
-                "before": "本研究具有重要的理论意义和现实意义，丰富了相关领域的研究。",
-                "after": "本研究构建了XX理论框架，为YY场景下的企业提供了可操作的决策参考。",
-            },
-        }
-
-        for fix in fixes[:3]:  # 最多显示3个示例
-            issue_type = fix.get("issue_type", "")
-            if issue_type in example_map:
-                examples.append({"issue_type": issue_type, **example_map[issue_type]})
-
-        return examples
-
-    def apply_auto_fixes(
-        self, text: str, modifications: List[Dict]
-    ) -> Tuple[str, List[Dict]]:
-        """应用自动修复"""
+        # 没有报告 modifications 时不擅自全量改；只有明确要求时执行对应规则。
         fixed_text = text
         applied_fixes = []
-
-        for mod in modifications:
-            if mod.get("auto_fixable") and mod.get("pattern"):
-                pattern = mod["pattern"]
-                replacement = mod.get("replacement", "")
-
-                # 执行替换
-                new_text = re.sub(pattern, replacement, fixed_text)
-
-                if new_text != fixed_text:
-                    applied_fixes.append(
-                        {
-                            "issue_type": mod["issue_type"],
-                            "pattern": pattern,
-                            "count": len(re.findall(pattern, fixed_text)),
-                        }
-                    )
+        for rule_id in sorted(requested):
+            for pattern, repl in _AUTO_FIX_SUBPATTERNS[rule_id]:
+                new_text, n = re.subn(pattern, repl, fixed_text)
+                if n > 0 and new_text != fixed_text:
+                    applied_fixes.append({"issue_type": rule_id, "pattern": pattern, "count": n})
                     fixed_text = new_text
 
+        # 行尾空格与 3 个以上连续换行属于纯排版空白，不改动任何字符内容
+        if requested:
+            before_ws = fixed_text
+            fixed_text = re.sub(r"[ \t]+\n", "\n", fixed_text)
+            fixed_text = re.sub(r"\n{3,}", "\n\n", fixed_text)
+            if fixed_text != before_ws:
+                applied_fixes.append({"issue_type": "whitespace_cleanup", "pattern": "trailing spaces / 3+ newlines", "count": 1})
+
+        check = compare_anchors(text, fixed_text)
+        if not check.passed:
+            # 理论上纯空白调整不会动锚点；一旦校验不通过，拒绝输出改动后的文本。
+            raise RuntimeError(f"自动格式修复后事实锚点校验未通过，已拒绝写入：{check.summary_text()}")
         return fixed_text, applied_fixes
 
-    def export_modifications(self, feedback: Dict, output_path: str):
-        """导出修改建议"""
-        with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(feedback, ensure_ascii=False, indent=2, fp=f)
+    def export_modifications(self, feedback: Dict, output_path: str) -> None:
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(output_path).write_text(json.dumps(feedback, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def format_feedback_report(self, feedback: Dict) -> str:
-        """格式化反馈报告"""
-        summary = feedback["summary"]
+        s = feedback["summary"]
+        risk_label = _RISK_LABEL.get(s["risk_level"], str(s["risk_level"]))
+        out = [
+            "# AI 检测反馈与修改建议报告",
+            "",
+            "> 说明：以下分数为规则命中密度启发式分（0–100），不代表知网等平台的 AIGC 检测概率。",
+            "",
+            "## 检测摘要",
+            "",
+            f"- **规则密度分**: {s.get('ai_score', round(s['ai_probability'] * 100, 1))}/100",
+            f"- **风险等级**: {risk_label}",
+            f"- **发现问题数**: {s['total_issues']}",
+            f"- **预计修改时间**: {s['estimated_time']}",
+            "",
+            "## 快速修复（可自动处理）",
+            "",
+        ]
+        quick = [m for m in feedback["modifications"] if m.get("auto_fixable")]
+        if not quick:
+            out.append("暂无可自动安全处理的纯格式问题。")
+        for m in quick:
+            out.append(f"- **{m['issue_type']}**（{m.get('count', len(m['matches']))} 处）：{m['description']}")
 
-        report = f"""# AI 检测反馈与修改建议报告
+        out += ["", "## 深度改写（需手动处理）", ""]
+        manual = [m for m in feedback["modifications"] if not m.get("auto_fixable")]
+        if not manual:
+            out.append("未检出需手动改写的规则问题。")
+        for m in manual:
+            cnt = m.get("count", len(m["matches"]))
+            out.append(f"### [{m['priority'].upper()}] {m['issue_type']}（{cnt} 处）")
+            out.append(f"- 建议：{m['description']}")
+            if m["matches"]:
+                locs = ", ".join(f"L{e['line']}" for e in m["matches"][:3] if e.get("line"))
+                sample = m["matches"][0].get("context") or m["matches"][0].get("original") or ""
+                out.append(f"- 位置：{locs or '见原报告'} | 示例：`{sample}`")
+            if m.get("manual_steps"):
+                out.append("- 操作要点：" + "；".join(m["manual_steps"]))
+            out.append("")
 
-## 检测摘要
+        if feedback.get("before_after_examples"):
+            out += ["## 修改示例（参考，不照抄）", ""]
+            for ex in feedback["before_after_examples"]:
+                out.append(f"- 原：{ex.get('before', '')}\n  改：{ex.get('after', '')}")
+            out.append("")
 
-- **AI 生成概率**: {summary["ai_probability"] * 100:.1f}%
-- **风险等级**: {"🔴 高风险" if summary["risk_level"] == "high" else "🟡 中风险" if summary["risk_level"] == "medium" else "🟢 低风险"}
-- **发现问题数**: {summary["total_issues"]}
-- **预计修改时间**: {summary["estimated_time"]}
-
-## 快速修复（可自动处理）
-
-"""
-
-        if feedback["quick_fixes"]:
-            for fix in feedback["quick_fixes"]:
-                report += f"### {fix['issue_type']}\n"
-                report += f"- 描述: {fix['description']}\n"
-                report += f"- 优先级: {fix['priority']}\n"
-                if fix.get("matches"):
-                    report += "- 发现位置:\n"
-                    for match in fix["matches"][:3]:
-                        report += f"  - 第{match['line']}行: {match['context']}\n"
-                report += "\n"
-        else:
-            report += "暂无快速修复项\n\n"
-
-        report += "## 深度改写（需手动处理）\n\n"
-
-        if feedback["deep_rewrites"]:
-            for mod in feedback["deep_rewrites"]:
-                report += f"### {mod['issue_type']}\n"
-                report += f"- 描述: {mod['description']}\n"
-                report += f"- 优先级: {mod['priority']}\n"
-                report += "- 修改步骤:\n"
-                for step in mod.get("manual_steps", []):
-                    report += f"  {step}\n"
-                report += "\n"
-
-        report += "## 修改示例\n\n"
-
-        for example in feedback["before_after_examples"]:
-            report += f"### {example['issue_type']}\n"
-            report += f"**原文**: {example['before']}\n\n"
-            report += f"**改写**: {example['after']}\n\n"
-
-        if feedback["chapter_specific"]:
-            chapter = feedback["chapter_specific"]
-            report += f"""## 章节特定建议
-
-**检测章节**: {chapter["chapter_name"]}
-
-**发现问题**:
-"""
-            for issue in chapter["detected_issues"]:
-                report += f"- {issue}\n"
-
-            report += f"\n**改进策略**: {chapter['improvement_strategy']}\n\n"
-
-            if chapter.get("specific_suggestions"):
-                report += "**具体建议**:\n"
-                for suggestion in chapter["specific_suggestions"]:
-                    report += f"- {suggestion}\n"
-
-        report += """
----
-*报告由 AI 检测反馈系统生成*
-"""
-
-        return report
+        cs = feedback.get("chapter_specific") or {}
+        if cs:
+            out += [
+                "## 章节特定建议",
+                "",
+                f"- **检测章节类型**: {cs.get('detected_chapter', cs.get('name', ''))}",
+                f"- **建议**: {cs.get('improvement_strategy', '')}",
+                "",
+            ]
+        out += [
+            "---",
+            "*提醒：本报告只做表达与格式提示。选题、结构、证据链与学术判断请结合 `mba-thesis-writing-guidance` 及导师意见；改写后请运行 `scripts/fact_guard.py` 核对数字与引用。*",
+            "",
+        ]
+        return "\n".join(out)
 
 
-def main():
-    import argparse
-
-    parser = argparse.ArgumentParser(description="AI 检测反馈生成器")
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="生成 AI 写作特征修改建议（兼容统一报告与旧版 JSON）")
     parser.add_argument("detection_result", help="检测结果 JSON 文件")
-    parser.add_argument("--text", "-t", help="原始文本文件")
-    parser.add_argument("--apply", "-a", action="store_true", help="应用自动修复")
-    parser.add_argument("--export", "-e", help="导出修改建议 JSON")
-    parser.add_argument("--output", "-o", help="输出报告文件")
+    parser.add_argument("--text", "-t", help="原始文本文件（--apply 时必填）")
+    parser.add_argument("--apply", "-a", action="store_true", help="应用安全格式自动修复，另存为 *_fixed.txt")
+    parser.add_argument("--export", "-e", help="导出修改建议 JSON 到指定路径")
+    parser.add_argument("--output", "-o", help="输出报告路径（.json 结尾或 --format json 时写 JSON）")
+    parser.add_argument("--format", "-f", choices=["json", "markdown"], default=None, help="输出格式（默认按输出扩展名）")
+    args = parser.parse_args(argv)
 
-    args = parser.parse_args()
+    try:
+        detection_result = json.loads(Path(args.detection_result).read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"错误: 无法解析检测报告 JSON {args.detection_result} - {e}", file=sys.stderr)
+        return 2
 
-    # 加载检测结果
-    with open(args.detection_result, "r", encoding="utf-8") as f:
-        detection_result = json.load(f)
-
-    # 加载原始文本
     text = ""
-    if args.text:
-        with open(args.text, "r", encoding="utf-8") as f:
-            text = f.read()
+    text_path = Path(args.text) if args.text else None
+    if text_path:
+        try:
+            text = text_path.read_text(encoding="utf-8")
+        except Exception as e:
+            print(f"错误: 无法读取原文 {text_path} - {e}", file=sys.stderr)
+            return 2
 
-    # 生成反馈
+    if args.apply and text_path is None:
+        print("错误: --apply 必须同时指定 --text 原始文本文件，已拒绝执行。", file=sys.stderr)
+        return 2
+
     generator = FeedbackGenerator()
-    feedback = generator.generate_feedback(detection_result, text)
+    try:
+        feedback = generator.generate_feedback(detection_result, text)
+    except ValueError as e:
+        print(f"错误: {e}", file=sys.stderr)
+        return 2
 
-    # 应用自动修复
-    if args.apply and text:
-        fixed_text, applied = generator.apply_auto_fixes(
-            text, feedback["modifications"]
-        )
-        print(f"✅ 自动修复完成，修复了 {len(applied)} 类问题")
-        for fix in applied:
-            print(f"  - {fix['issue_type']}: {fix['count']} 处")
-
-        # 保存修复后的文本
-        fixed_path = args.text.replace(".txt", "_fixed.txt")
-        with open(fixed_path, "w", encoding="utf-8") as f:
-            f.write(fixed_text)
-        print(f"✅ 修复后的文本已保存至: {fixed_path}")
-
-    # 导出修改建议
     if args.export:
         generator.export_modifications(feedback, args.export)
         print(f"✅ 修改建议已导出至: {args.export}")
 
-    # 输出报告
-    report = generator.format_feedback_report(feedback)
+    if args.apply and text_path is not None:
+        fixed_text, applied = generator.apply_auto_fixes(text, feedback["modifications"])
+        fixed_path = text_path.with_name(f"{text_path.stem}_fixed.txt")
+        if fixed_path.resolve() == text_path.resolve():
+            print("错误: 输出路径与输入文件相同，已拒绝覆盖原文。", file=sys.stderr)
+            return 2
+        fixed_path.write_text(fixed_text, encoding="utf-8")
+        print(f"✅ 安全格式修复完成（{len(applied)} 项规则生效，事实锚点校验通过）: {fixed_path}")
 
+    fmt = args.format
+    if fmt is None:
+        fmt = "json" if (args.output and args.output.lower().endswith(".json")) else "markdown"
+    report_str = json.dumps(feedback, ensure_ascii=False, indent=2) if fmt == "json" else generator.format_feedback_report(feedback)
     if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
-            f.write(report)
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.output).write_text(report_str, encoding="utf-8")
         print(f"✅ 反馈报告已保存至: {args.output}")
     else:
-        print(report)
+        print(report_str)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

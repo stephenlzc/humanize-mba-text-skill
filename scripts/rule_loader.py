@@ -14,6 +14,7 @@ single group such as ``formatting`` or selected category IDs on demand.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 import tomllib
 from typing import Any, Dict, Iterable, Sequence
@@ -35,9 +36,20 @@ _REQUIRED_CATEGORY_FIELDS = (
 )
 
 
-def _read_toml(path: Path) -> Dict[str, Any]:
-    with path.open("rb") as fp:
+@lru_cache(maxsize=None)
+def _read_toml_cached(path_str: str) -> Dict[str, Any]:
+    with Path(path_str).open("rb") as fp:
         return tomllib.load(fp)
+
+
+def _read_toml(path: Path) -> Dict[str, Any]:
+    """Read and cache a TOML file by resolved path.
+
+    Callers must treat the returned mapping as read-only. Tests that write
+    temporary TOML files use unique paths, so caching does not leak across
+    temporary fixtures.
+    """
+    return _read_toml_cached(str(path.resolve()))
 
 
 def _as_set(values: Sequence[str] | None) -> set[str] | None:

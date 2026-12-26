@@ -12,9 +12,15 @@ not introduce a new rule store.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Iterable
 
 from scripts.rule_loader import iter_regex_categories
+
+
+@lru_cache(maxsize=2048)
+def _compile(pattern: str, flags: int = re.MULTILINE):
+    return re.compile(pattern, flags)
 
 
 def _build_line_offsets(text: str) -> list[tuple[int, int]]:
@@ -62,7 +68,7 @@ def find_hits(
         category_id = category.get("id", "")
         for pattern in category.get("regex_patterns", []):
             try:
-                rx = re.compile(pattern, re.MULTILINE)
+                rx = _compile(pattern, re.MULTILINE)
             except re.error:
                 # Skip a malformed entry — the chain layer is best-effort.
                 continue

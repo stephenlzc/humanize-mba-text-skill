@@ -1,187 +1,93 @@
 ---
 name: humanize-mba-text
 description: >
-  去除中文文本中的 AI 生成痕迹，使其更符合中国 MBA 毕业论文的自然写作风格。
+  去除中文文本中的 AI 生成痕迹与模板腔，使其更符合中国 MBA 毕业论文的自然写作风格，并通过事实锚点校验防止数字与引用被改坏。
   当用户提到"去 AI 痕迹"、"去除 AI 写作痕迹"、"MBA 论文改写"、"让这段文字更像人写的"、"去除机器感"等关键词时触发。
-  选题、开题、五章结构、对策太空请接到 mba-thesis-writing-guidance；本 Skill 改说法、不改判断。
+  选题、开题、五章结构、证据链、对策太空请接到 mba-thesis-writing-guidance；本 Skill 改说法、不改判断。
 ---
 
-# 去除 AI 写作痕迹 - MBA 论文风格优化
+# 去除 AI 写作痕迹 - MBA 论文表达优化
 
-> **本文档是 manifest**：每节只保留导航 / 简介 / 边界，具体内容请读对应 TOML / Markdown 文件。
-> 删繁就简的目的是让 Claude Code 在最小上下文里读到该项目最稳定的入口信息。
+> **本文档是路由清单（manifest）**：只保留边界、工作流和入口。具体改写方法与分章节示例读 `references/rewrite-guide.md`；选题与结构判断交给姐妹项目。
 
-## 任务目标
+## 任务目标与边界
 
-将带有明显 AI 生成特征的中文文本改写为自然、人类化的 MBA 毕业论文风格文本，符合中国 MBA 毕业论文的学术规范和实践导向。
+把带有明显模板腔、AI 套话的中文 MBA 论文段落改写为自然、克制、具体的学术表达，同时做到：
 
-## 和 mba-thesis-writing-guidance 怎么接
+1. **改说法，不改判断，不改事实**：不编造新数字、新文献、新访谈；保留原稿的数据、引用编号、图表编号与否定结论。
+2. **不和姐妹项目抢职责**：选题、开题、五章结构、证据链、问题—原因—对策对应关系交给 [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance)（行文习惯见其 `references/prose.md`，分章写法见其 `references/chapters/`，学校优先原则见其 `references/format-standards.md`）。
+3. **合规与诚信**：本 Skill 用于提升作者已有内容的表达质量与可读性，**不承诺规避或降低任何商业 AIGC 检测系统的判定结果**。知网 2026 年升级的 AIGC 4.0 已针对「同义词替换式非实质改写」做了抗干扰。2026 年高校普遍要求 AI 使用声明与过程留痕，请提醒用户遵守本校规定、保留修改记录。
+4. **数据安全**：含企业内部数据、客户信息、未公开经营指标的内容先做脱敏；不把涉密材料发往外部接口。
 
-本 Skill 改说法，不改判断，定位是**加强**（enhancement）。选题、五章结构、证据路径、对策，以及落笔时的句长和连接词习惯，交给姐妹项目 [`mba-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)（其 `references/prose.md`）。
+### 推荐协作顺序
 
-顺序：对方先把题目、结构、证据立住，并且按写作习惯尽量写顺 → 一节已经能站住、仍整齐或仍像模板时，用本 Skill 检测并改说法 → 再回到对方的改稿清单，看主线、对应关系和数字有没有被润色带跑。用户一上来就要开题、大纲、对策太空：先交对方，不要在本 Skill 里重做五章制教学。
+1. 先用 `mba-thesis-writing-guidance` 把选题、结构、证据立住，并按 `references/prose.md` 尽量写顺；
+2. 成节之后仍整齐、仍像模板的部分，用本 Skill 检测 → 逐句改写 → 事实保真校验；
+3. 再回到对方的改稿清单，核对主线、问题-对策对应与数字有没有被润色带跑。
 
-## 核心原则
-
-1. **实践导向**：MBA 论文必须来源于企业管理实际，解决具体管理问题，避免纯理论空谈
-2. **小题大做**：选题聚焦明确，"小题深做"，避免选题过大、过于宽泛
-3. **客观性优先**：用事实和数据替代主观评价和空泛论述
-4. **具体化表达**：提供具体企业案例、数据支撑、时间节点，避免笼统描述
-5. **数据溯源**：所有数据必须注明来源，确保准确性和可信度
-6. **理论支撑**：运用 1-2 个相关理论作为分析框架，避免就事论事
-7. **简洁性**：删除冗余修饰、重复表述，保留核心信息
-8. **学术规范**：符合中国高校 MBA 论文的写作规范和格式要求
-9. **逻辑严密**：论证过程清晰，因果关系明确，避免跳跃式推理
-10. **结构合理**：正文字数 3 万字以上，章节分配合理，避免节下无目或一节不足一页
-
-## 识别与改写策略（数据化）
-
-SKILL.md 不再展开具体的识别词表与改写规则——它们以**结构化数据**的形式存放在本目录下：
-
-| 类别 | 数据文件 | 内容 |
-| --- | --- | --- |
-| 内容/语言/结构改写规则 | [`references/rules/categories/*.toml`](references/rules/index.toml) | regex 类规则，由 `scripts/rule_loader.iter_regex_categories` 自动加载 |
-| 三维协同优化 + 评估标准 | [`references/strategy_optimization.toml`](references/strategy_optimization.toml) | 维度 1/2/3 核心策略、改写流程、量化 / 定性评估表 |
-| 改写检查清单 | [`references/mba_rewrite_checklist.toml`](references/mba_rewrite_checklist.toml) | 4 类检查项 + 硬性量化阈值 |
-| 章节特定改写规则 | [`references/chapter_rewrite_rules.toml`](references/chapter_rewrite_rules.toml) | 5 章节 × 改写点的 before/after 示例 |
-| 高频 AI 词 / 连接词 | [`references/rules/categories/language.toml`](references/rules/categories/language.toml) | `ai_buzzwords` / `excessive_connectors` 等条目；与 `humanizer-academic-zh` 模式 10/12/21 交叉对应 |
-
-> **使用方式**：写正文时按 `references/mba_rewrite_checklist.toml` 4 大类逐条核对；遇到具体痕迹词按 `references/rules/categories/language.toml` 词表替换；如果要引用某个章节的特定模式，查 `references/chapter_rewrite_rules.toml` 的 `chapter.section`。
-
-## 改写流程
+## 检测与改写工作流
 
 ```
 输入文本
-    ↓
-[多维度检测] → 生成检测报告（detect_ai_patterns.generate_report）
-    ↓
-[modify_plan] → 结构化骨架（analyzers.rewrite_planner.build_modify_plan）
-    ↓
-[反馈生成] → 修改建议（feedback_generator）
-    ↓
-[自动修复] → 中英文空格等可机械修复项
-    ↓
-[手动改写] → 按 checklist.toml / chapter_rewrite_rules.toml 逐项处理
-    ↓
-[质量验证] → 再次跑 detect_patterns，确认 modify_plan 清空
+  → [统一检测] scripts/detect_ai_patterns.py 生成一份报告（matches + high_risk_annotations + modify_plan）
+  → [反馈整理] scripts/feedback_generator.py 输出可读修改清单（可选 --apply 仅清理空白格式）
+  → [逐句改写] 按 high_risk_annotations / modify_plan 与 references/rewrite-guide.md 改说法（只改该改的句子）
+  → [保真校验] scripts/fact_guard.py 核对改写前后的数字、引用、图表编号与结论极性
+  → [复检收敛] 再跑检测确认 modify_plan 清空（modify_plan 为空 ⇔ matches 为空）
 ```
 
-## 自动化检测与反馈工作流
-
-### 多方案融合检测
-
-检测层由三类组成，可独立运行也可组合：
-
-1. **规则匹配检测** (`scripts/detect_ai_patterns.py`)
-   - 加载 `references/rules/**/*.toml` 的 7 个分类（structure / rhythm_quality / formatting / content / evidence / language / chapter-categories）
-   - 走 `iter_regex_categories` 渐进式加载，可按 group 或 category_id 选载
-   - 命中后产出 `PatternMatch(pattern_name, pattern_type, line_number, content, suggestion, severity)`
-
-2. **散文统计 + 结构分析** (`scripts/analyzers/`)
-   - 5 个维度：`uniform_sentence_length` / `uniform_paragraph_length` / `paragraph_edge_template_repeat` / `paragraph_structure_uniformity` / `chapter_template_repeat`
-   - 输出 `AnalyzerIssue(analyzer_id, severity, confidence, location, evidence, suggestion)` + 统计指标
-
-3. **语义链分析** (`scripts/analyzers/semantic_chain.py`)
-   - 10 个维度（3 / 4 / 5）：三段式 / 作者罗列 / 方法堆叠 / 摘要模板 / 结论回声 / 笼统问题 / 无来源量化 / 宏观叙事 / 证据链 / 问题-对策追踪
-   - 跨段 / 跨章节的链状检测，捕捉段内看不到的模式
-
-4. **融合评分** (`scripts/multi_detector.py`)
-   - `FusionEngine.detect` 把统计 + 链 + AI 模式三类 detector 合并
-   - `StatisticalDetector` 把散文指标 + 链指标并入 features 与 issues 通道
-
-5. **按句高风险聚合** (`scripts/analyzers/high_risk_annotator.py`) 🆕v1.4
-   - 把规则匹配 / 散文 / 链三类 issue 按所在句合并成 `high_risk_annotations[]`
-   - 每条标注带 char 偏移、行号、原文、触发规则的 `phrase_replacements` 与 `before_after_example`
-   - LLM humanizer agent 可逐句消费，无需自己再做一次"哪句有问题"的二次判断
-
-### 使用方法
-
-> 以下命令在本仓库根目录执行（`python3 -m` 可确保 `scripts` 包导入路径正确）。
+所有脚本仅依赖 Python 3.11+ 标准库，且可在**任意工作目录**直接运行（内部已自举项目根路径）。
 
 ```bash
-# 基础检测（统一 JSON 报告：matches + modify_plan + high_risk_annotations）
-python3 -m scripts.detect_ai_patterns input.txt --output report.json
+# 1. 统一检测（JSON 报告含 matches / modify_plan / high_risk_annotations）
+python3 scripts/detect_ai_patterns.py input.txt --output report.json
+python3 scripts/detect_ai_patterns.py input.txt --format markdown --output report.md
 
-# 多维度融合检测（输出 JSON 供下一步消费；如需 Markdown 报告加 --format markdown）
-python3 -m scripts.multi_detector input.txt --format json --output detection_result.json
+# 2. 反馈建议（直接消费上面的 report.json，不会再出现 0% 假绿灯）
+python3 scripts/feedback_generator.py report.json --text input.txt --output feedback.md
 
-# 基于上一步的 JSON 生成修改建议（不要传 report.md，也不要把 plan.json 当作完整报告传）
-python3 scripts/feedback_generator.py detection_result.json --text input.txt --output feedback.md
+# 可选：安全格式自动修复（只清理空白，生成 input_fixed.txt，绝不覆盖原稿）
+python3 scripts/feedback_generator.py report.json --text input.txt --apply
 
-# 自动修复空格等简单格式问题（生成 input_fixed.txt，不覆盖原文）
-python3 scripts/feedback_generator.py detection_result.json --text input.txt --apply
+# 可选：兼容入口 multi_detector.py（同样可直连脚本运行；输出包含 fusion_result 与 matches）
+python3 scripts/multi_detector.py input.txt --format json --output det.json
+
+# 3. 改写前后事实保真校验（硬锚点丢失或新增数字时退出码非 0）
+python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
 ```
 
-### 检测结果解读
+## 检测结果怎么读
 
-`detect_ai_patterns.generate_report` 返回 JSON 含：
+- `summary.ai_score`：**0–100 启发式规则密度分**（综合 severity 与 TOML `weight` 按百字归一），越高说明命中模板规则越密集；它**不是 AI 生成概率**。风险参考线：`≥70` 优先重写表达结构，`40–69` 针对性优化，`<40` 只做细节润色。
+- `high_risk_annotations[]`：按句聚合的高风险句子，附该句触发的规则、短语替换建议与真实改写对。**改写时优先逐句消费它**，只改打标句，别全文推倒重写。
+- `modify_plan[]`：按严重度排序的改写计划，覆盖正则与结构/链问题，含 `rewrite_template` / `recommended_replacements` / `before_after_example`。
+- `matches[]`：每条带真实 `line_number` 与 `char_start/char_end`。
 
-- `summary.ai_score`：0-100，越高 AI 痕迹越重
-- `matches`：包含规则、散文、链三类问题的统一列表
-- `modify_plan` ⭐：每条 `ModifyEntry` 含 location / evidence / rewrite_template / recommended_replacements / target_word_count_range / `before_after_example`
-- `high_risk_annotations` 🆕：按句聚合的高风险标注（v1.4），每条 = 一句话 + 该句触发的所有规则 + 短语替换字典 + 真实改写对。LLM humanizer agent 可直接逐句消费
-- `chapter_specific_advice`：根据检测到的章节类型提供的针对性建议
-- `metrics`：包含 `sentence_cv` / `paragraph_cv` / `prose_*` / `chain_*` / `evidence_chain_completeness`
+## 改写硬规则（执行前必读）
 
-修改策略见 `references/strategy_optimization.toml` 的「评估标准」节：高风险 (>70%) 重写、中风险 (40-70%) 针对性优化、低风险 (<40%) 细节润色。
+1. **不编造锚点**：原文没有的数字、百分比、样本量、文献、年份一律不准新增；改写后 `fact_guard` 报新增硬数字即为不通过。
+2. **不改结论方向**：「未通过显著性检验」「不显著」「负相关」不能因为润色变成肯定结论。
+3. **保持学术语体**：不要往 MBA 论文里塞「令人惊讶的是」「有趣的是」「说白了」等口语或情绪词，也不要为了显得像人而故意加无意义的第一人称。
+4. **短语替换表只是参考**：`phrase_replacements` 用来启发思路，不要机械批量替换（如把「赋能」一律换成「促进」）。要看上下文换信息结构。
+5. **不误伤正常表达**：`转型`、`优化`、`机制`、`挑战` 是正常管理词汇，不该被一刀切删除；学校对中英文间空格另有规定时以学校规范为准（通用排版参考见姐妹项目 `references/format-standards.md`）。
+6. **学位与查重规范**：字数、参考文献篇数、查重率等通用参考线见 `references/rewrite-guide.md` 第四节，**学校培养手册优先**。
 
-## 注意事项
+## 文件索引
 
-1. **学术诚信**：改写时保持学术诚信，不编造数据；所有数据必须有真实来源
-2. **数据核实**：对于不确定的引用和数据，建议用户核实原始资料
-3. **理论适配**：建议用户根据具体研究问题选择合适的理论框架
-4. **企业授权**：如涉及企业内部数据，建议获得企业书面授权或做脱敏处理
-5. **个性化调整**：改写后的文本需用户根据具体学校和导师要求调整
-6. **查重控制**：改写后建议进行查重，确保复制率 < 15%（详见 `references/mba_rewrite_checklist.toml` `hard_limits.copy_rate`）
-7. **功能边界**：本 Skill 专注于去除 AI 痕迹和格式规范，不涉及学术内容深度审查
-8. **参考文献**：改写不自动生成参考文献，需用户根据实际引用补充完整
+### 规则数据（代码自动加载，平时不用手动读）
 
-## 补充参考：humanizer-academic-zh（人机分工）
+- `references/chinese-paper-humanization-rules.toml` → `references/rules/index.toml`：加载入口与轻量索引（`scripts/rule_loader.py` 支持按 group / category_id 筛选）。
+- `references/rules/categories/{content,language,formatting,structure,evidence,rhythm_quality}.toml`：66 个正则规则类。
+- `references/rules/chapter-categories.toml`、`references/rules/metrics.toml`：章节识别与共享词表。
 
-本 Skill 走**检测**路径——用正则、统计、链分析把 AI 痕迹定位到具体段落。在**改写**路径上，我们参考同生态的 [`cangtianhuang/humanizer-academic-zh`](https://github.com/cangtianhuang/humanizer-academic-zh)（其 `SYSTEM_PROMPT.md` 与 `SKILL.md`）。两份 Skill 的关系：
+### 给人和 Agent 读的参考
 
-| 维度 | humanize-mba-text（本 Skill） | humanizer-academic-zh |
-| --- | --- | --- |
-| 主路径 | 检测 + 量化定位 | 改写 + 润色 |
-| 规则粒度 | 正则 / CV / 跨段指纹 | 25 类语义模式（每类带"警惕词 + 改写原则"） |
-| 输出 | `AnalyzerIssue` + `modify_plan` + `high_risk_annotations[]`（按句聚合，含短语替换字典与真实改写对） | 表格化识别人性化润色版本 |
-| 强项 | 维度 3-5 的跨段/跨章链检测、量化报告、按句精确定位 | 模式词典丰富、对中文学术语感的精确判断 |
+- [`references/rewrite-guide.md`](references/rewrite-guide.md)：改写三主线、工作流、**五章分场景 before/after 示例**、自检清单与参考线（唯一人读策略文件）。
+- `references/ai-writing-patterns.md`：AI 写作特征补充说明。
+- 输出契约细节见 [`docs/usage-and-schema.md`](docs/usage-and-schema.md)；句长 CV 说明见 `docs/cv-report.md`。
 
-`humanizer-academic-zh` 把 AI 模式分成 5 大类共 25 小类。本 Skill 已将其中部分模式并入**渐进式加载的 manifest**——具体落位：
+### 姐妹项目（外部链接，不重复维护）
 
-| humanizer-academic-zh 模式 | 本 Skill 的 `category_id` | 状态 |
-| --- | --- | --- |
-| 模式 21 填充短语 | [`filler_phrases`](references/rules/categories/language.toml) | 增强 +3 条正则，覆盖「具有处理……的能力」「不难发现，两人之间存在」「需要指出的是，」 |
-| 模式 22 过度对冲 | [`hedging_overload`](references/rules/categories/language.toml) | 已有覆盖，本版本不动 |
-| 模式 23 协作式沟通痕迹 | [`chatbot_conversation_residue`](references/rules/categories/formatting.toml) | 增强 +2 条正则：「亲爱?的?读者」「如下所示」+「以下是 … 修改/改写/润色 …」 |
-| 模式 24 知识截止免责 | [`knowledge_cutoff_disclaimer`](references/rules/categories/formatting.toml) | 已有覆盖，本版本不动 |
-| 模式 25 谄媚语气 | [`sycophantic_praise`](references/rules/categories/language.toml) | **新增** `[[categories]]`，severity=medium / weight=0.5 |
-
-所有上述模式的 `category_id` 都登记在 [`references/rules/index.toml`](references/rules/index.toml) 的 `category_ids` 列表里，由 `scripts/rule_loader.iter_regex_categories` 自动发现。新增模式无须改代码——只要在对应 category 文件里加一行 `regex_patterns` 项即可。
-
-剩余模式（22 类人文化的句式、连接词密度、否定式排比等）已在原 `language.toml` 的 19 个 category 里独立实现，不与 humanizer-academic-zh 的分类一一对应；两套体系互补不冲突。
-
-## 参考文档
-
-### 自动加载的检测规则
-
-- `references/chinese-paper-humanization-rules.toml` — Python `rule_loader.load_rules` 的默认入口（fallback）
-- `references/rules/index.toml` — 渐进式加载的 manifest
-- `references/rules/categories/{structure, rhythm_quality, formatting, content, evidence, language}.toml` — 7 大类 AI 检测规则
-- `references/rules/chapter-categories.toml` — 章节类型识别
-- `references/rules/metrics.toml` — 共享度量词表
-
-### 改写侧策略数据
-
-- `references/strategy_optimization.toml` — 三维协同 + 评估标准
-- `references/mba_rewrite_checklist.toml` — 改写检查清单 + 硬阈值
-- `references/chapter_rewrite_rules.toml` — 五章节特定改写规则
-- `references/strategy_ai_reduction.md` — 策略文档（人读版，随仓库发布）
-- `references/strategy_plagiarism.md` — 策略文档（人读版，随仓库发布）
-- `references/strategy_polishing.md` — 策略文档（人读版，随仓库发布）
-
-### 配套指南
-
-- `references/ai-writing-patterns.md` — AI 写作特征详细列表
-- `references/chapter-1-introduction.md` 至 `references/chapter-5-conclusion.md` — 五章节详细写作指南
-- `references/format-standards.md` — 格式规范
+- 行文落笔习惯：`https://github.com/stephenlzc/MBA-thesis-writing-guidance/blob/main/references/prose.md`
+- 分章写作规范：`https://github.com/stephenlzc/MBA-thesis-writing-guidance/tree/main/references/chapters`
+- 十条写作原则与 AI 使用边界：`https://github.com/stephenlzc/MBA-thesis-writing-guidance/blob/main/references/principles.md`、`.../references/ai-use.md`
