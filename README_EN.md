@@ -16,11 +16,14 @@ A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flag
 - **No more silent "0% low-risk" reports**: `feedback_generator.py` accepts reports from `detect_ai_patterns.py`, `multi_detector.py`, or legacy `--plan` output, and exits non-zero on unrecognized JSON instead of printing a fake 0-issue report.
 - **Fact-preservation gate** (`scripts/fact_guard.py`): checks percentages, amounts, years, sample sizes, `[n]` citation markers, author-year citations, figure/table numbers, and negation polarity flips (e.g. "not significant" rewritten as "significant"), while allowing soft edits like "3 aspects" → "several aspects".
 - **Safe format auto-fix (`--apply`)**: whitelist-only whitespace fixes, never executes arbitrary regex from JSON, never overwrites the original file, and verifies anchors before writing.
+- **Integrated Word Track Changes (`docx-trackdiff`)**: the `docx-trackdiff` v1.0.0 engine is **vendored directly into this repo** (`scripts/vendor/docx_trackdiff/`, upstream MIT license). Users do not need to install `docx-trackdiff` separately—only `lxml` (`pip install lxml`) for `.docx` generation. Every redline runs the official **7 machine checks** (accept-all == NEW, reject-all == OLD, image bytes preserved, unique revision ids); unverified files are deleted automatically.
+- **Revision provenance & AI-use disclosure**: appends `revision_log.jsonl` (timestamps, model, sections, SHA256 hashes, change ratio, anchor checks), renders a Markdown audit report, and generates AI-use disclosure drafts from 4 customizable templates (`generic_statement`, `footnote`, `declaration_page`, `unused_statement`) referencing 2026 Chinese university requirements.
+- **Evaluation gate (`evals/run_evals.py`)**: runs false-positive checks on natural academic prose, template-separation checks, and fact-fidelity regression cases in CI.
 - **Slimmer, de-duplicated docs**: local five-chapter guides and duplicate strategy files were merged into `references/rewrite-guide.md` and cross-linked to the sister repo's chapters.
 
 ## Install & Skill Setup
 
-Requires **Python 3.11+** (standard library `tomllib`). Core features have **zero third-party dependencies**.
+Requires **Python 3.11+** (standard library `tomllib`). Detection, fact-guard, logging, and disclosure features have **zero third-party dependencies**. Only Word `.docx` redline generation needs `lxml` (`pip install lxml`).
 
 ```bash
 git clone https://github.com/stephenlzc/humanize-mba-text-skill.git
@@ -52,6 +55,21 @@ python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
 # Compatibility entry point (delegates to the same engine)
 python3 scripts/multi_detector.py input.txt --format json -o det.json
 python3 scripts/feedback_generator.py det.json --text input.txt -o feedback.md
+
+# Integrated Word Track Changes (.docx) — vendored docx-trackdiff, no separate tool needed
+python3 scripts/docx_redline.py redline \
+  --old draft.docx --revised revised.docx -o revised_tracked.docx \
+  --log revision_log.jsonl --markdown trace.md --disclosure-out disclosure.md \
+  --model "your-model-name" --school "University Name"
+
+# Or extract text -> edit to revised.txt -> generate tracked .docx from text
+python3 scripts/docx_redline.py extract draft.docx -o draft.txt
+python3 scripts/docx_redline.py redline --old draft.docx --revised revised.txt -o tracked.docx --strict
+
+# Plain-text provenance logging + disclosure draft (fact_guard runs automatically)
+python3 scripts/revision_log.py --original before.txt --revised after.txt \
+  --log revision_log.jsonl --markdown trace.md --disclosure-out disclosure.md \
+  --template generic_statement --model "your-model-name"
 ```
 
 ## Workflow for an Agent
@@ -66,17 +84,20 @@ python3 scripts/feedback_generator.py det.json --text input.txt -o feedback.md
 - `SKILL.md` — concise skill manifest and execution rules for agents
 - `references/rewrite-guide.md` — single human/agent rewrite guide (principles, chapter examples, checklist)
 - `references/rules/` — TOML regex categories, chapter patterns, and shared word lists (loaded by code)
-- `scripts/` — `detect_ai_patterns.py` (core), `multi_detector.py` and `feedback_generator.py` (compat layers), `fact_guard.py`, `detect_compare.py`, `analyzers/`
+- `scripts/` — `detect_ai_patterns.py` (core), `multi_detector.py` and `feedback_generator.py` (compat layers), `fact_guard.py`, `revision_log.py`, `ai_disclosure.py`, `docx_redline.py`, `vendor/docx_trackdiff/`
+- `references/ai-disclosure-templates.toml` — disclosure templates (override with `--templates`)
 - `docs/usage-and-schema.md` — unified JSON schema, scoring notes, and safety boundaries (Chinese)
-- `tests/` — public unit and CLI contract tests (private corpus/calibration scripts and their tests are gitignored and never shipped)
+- `evals/` — public false-positive and fidelity evaluation cases (`run_evals.py`)
+- `tests/` — public unit and integration tests (private corpus/calibration scripts and their tests are gitignored and never shipped)
 
-## Tests & CI
+## Tests, Evals & CI
 
 ```bash
 python3 -m unittest discover -s tests
+python3 evals/run_evals.py
 ```
 
-GitHub Actions runs the test suite and a clean-directory CLI smoke test on Python 3.11 and 3.13.
+GitHub Actions installs `lxml`, runs all unit/integration tests (including image-byte preservation and 7-check redline verification), runs the evaluation gate, and runs a clean-directory CLI smoke test on Python 3.11 and 3.13.
 
 ## License
 

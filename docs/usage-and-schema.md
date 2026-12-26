@@ -47,7 +47,15 @@ v2.0 后：
 2. **不覆盖原稿**：无论输入是 `.txt` 还是 `.md`，都写入同目录 `<文件名>_fixed.txt`（修复了 v1.5 中 `replace(".txt", "_fixed.txt")` 对非 `.txt` 文件覆盖原稿的 bug）；
 3. **事实锚点复核**：写入前调用 `scripts/fact_guard.py` 比对改写前后的数字、引用、图表号，确认无丢失后才落盘。
 
-## 4. 已知的方法边界
+## 4. Word 修订稿与过程留痕产物
+
+- **`scripts/docx_redline.py`**：
+  - `extract OLD.docx -o draft.txt`：用标准库读取 `word/document.xml` 的非空 `<w:p>` 文本（忽略 `w:delText`），以空行分隔写出；
+  - `redline --old OLD.docx --revised (NEW.docx | revised.txt) -o OUT.docx`：若输入 `.docx` 直接对比；若输入 `.txt` 先用纯标准库生成最小 OOXML `.docx`（含 `word/settings.xml` 等必要部件），再调用内嵌的 `scripts/vendor/docx_trackdiff/compare.py` 生成修订稿，并调用 `verify.py` 做 7 项自检。自检失败会删除 `OUT.docx` 并以退出码 `2` 退出。
+- **`revision_log.jsonl` 单条记录字段**：`entry_id`、`timestamp` / `date`、`tool`（name/version/repository）、`model`、`purpose`、`sections`、`hashes`（SHA256）、`metrics`（字符数与 `change_ratio`）、`fact_check`（完整锚点校验结果）、`redline_docx`（修订稿路径与自检通过标记）。
+- **`scripts/ai_disclosure.py`**：使用 `string.Template.safe_substitute` 替换 `$占位符`，模板来自 `references/ai-disclosure-templates.toml`。`--log` 传入日志后自动汇总日期区间、模型名、章节列表、平均硬锚点保留率与明细表；若存在失败校验记录，声明草稿会显式输出 `⚠️` 提醒。
+
+## 5. 已知的方法边界
 
 - 正则与规则窗口分析器擅长定位「显性套话、连接词密度、三段式重复、缺来源断言」；名为 `semantic_chain` 的模块本质上仍是跨段规则共现与字面重合度统计，不等于大模型的语义理解。
 - 更深层的「这句因果是否成立、这段文献综述有没有真正的对话」，应由宿主大模型按 `references/rewrite-guide.md` 与姐妹项目的判断标准进行评审，脚本负责提供定位与事实校验，不替代判断。

@@ -2,7 +2,7 @@
 name: humanize-mba-text
 description: >
   去除中文文本中的 AI 生成痕迹与模板腔，使其更符合中国 MBA 毕业论文的自然写作风格，并通过事实锚点校验防止数字与引用被改坏。
-  当用户提到"去 AI 痕迹"、"去除 AI 写作痕迹"、"MBA 论文改写"、"让这段文字更像人写的"、"去除机器感"等关键词时触发。
+  当用户提到"去 AI 痕迹"、"去除 AI 写作痕迹"、"MBA 论文改写"、"让这段文字更像人写的"、"去除机器感"、"论文润色留痕"、"Word修订稿"、"AI使用声明"等关键词时触发。
   选题、开题、五章结构、证据链、对策太空请接到 mba-thesis-writing-guidance；本 Skill 改说法、不改判断。
 ---
 
@@ -56,6 +56,37 @@ python3 scripts/multi_detector.py input.txt --format json --output det.json
 python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
 ```
 
+### Word 修订稿（内置 `docx-trackdiff`）+ 留痕 + 声明
+
+本 Skill 已**内嵌** [`docx-trackdiff`](https://github.com/stephenlzc/docx-trackdiff) v1.0.0 对比引擎（位于 `scripts/vendor/docx_trackdiff/`，上游 MIT 协议，无需另外 clone 或安装该工具；仅在生成 `.docx` 修订稿时需要 `lxml`：`python3 -m pip install lxml`）。
+
+每次生成修订稿都会自动执行官方 7 项机器自检（**接受全部修订 == 新稿、拒绝全部修订 == 原稿、原图字节保留、revision id 唯一** 等），**自检不通过会自动删除输出文件并报错**，绝不交付未验证的修订稿。
+
+```bash
+# A. 最推荐：用户直接在 Word/WPS 里改出 revised.docx（完整保留学校模板样式/图片/表格），生成对比修订稿
+python3 scripts/docx_redline.py redline --old draft.docx --revised revised.docx -o revised_tracked.docx \
+    --log revision_log.jsonl --markdown 留痕报告.md --disclosure-out 使用声明草稿.md \
+    --model "你的模型名" --school "XX大学" --author-name "作者姓名"
+
+# B. Agent 改写纯文本时：先 extract 原稿段落，改完存 revised.txt，再生成 Word 修订稿
+python3 scripts/docx_redline.py extract draft.docx -o draft.txt
+# （基于 draft.txt 改写并另存 revised.txt，保留全部数字与引用）
+python3 scripts/docx_redline.py redline --old draft.docx --revised revised.txt -o revised_tracked.docx \
+    --log revision_log.jsonl --markdown 留痕报告.md --disclosure-out 使用声明草稿.md --strict
+
+# 纯 txt 段落（无 .docx）也要留痕时：revision_log.py 一条命令同时跑事实校验 + 写日志 + 出声明
+python3 scripts/revision_log.py --original before.txt --revised after.txt \
+    --log revision_log.jsonl --markdown 留痕报告.md --disclosure-out 使用声明草稿.md \
+    --template generic_statement --model "你的模型名" --school "XX大学"
+
+# 单独生成/重生成 AI 使用声明（模板可选 generic_statement / footnote / declaration_page / unused_statement）
+python3 scripts/ai_disclosure.py --list-templates
+python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.jsonl \
+    --school "XX大学" --author "张三" -o 声明.md
+```
+
+> **Agent 执行礼仪**：改写任务完成后，主动把 `fact_check` 结论、修订稿路径、留痕文件路径汇报给用户一次即可；**不要**在对话过程中反复向用户推销或刷屏声明。若 `fact_check.passed == False`，必须明确指出丢失/新增了哪些数字或引用，提醒用户改回后再交付。`--template unused_statement` 仅当用户确实未使用 AI 时才可提供参考，严禁协助虚假声明。
+
 ## 检测结果怎么读
 
 - `summary.ai_score`：**0–100 启发式规则密度分**（综合 severity 与 TOML `weight` 按百字归一），越高说明命中模板规则越密集；它**不是 AI 生成概率**。风险参考线：`≥70` 优先重写表达结构，`40–69` 针对性优化，`<40` 只做细节润色。
@@ -84,7 +115,16 @@ python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
 
 - [`references/rewrite-guide.md`](references/rewrite-guide.md)：改写三主线、工作流、**五章分场景 before/after 示例**、自检清单与参考线（唯一人读策略文件）。
 - `references/ai-writing-patterns.md`：AI 写作特征补充说明。
+- `references/ai-disclosure-templates.toml`：AI 使用声明模板（`string.Template` `$占位符`；学校有特殊措辞时可复制一份自定义并用 `--templates` 传入）。
 - 输出契约细节见 [`docs/usage-and-schema.md`](docs/usage-and-schema.md)；句长 CV 说明见 `docs/cv-report.md`。
+
+### 留痕与红线脚本
+
+- `scripts/docx_redline.py`：`.docx` 文本提取与重建、调用内嵌 `docx-trackdiff` 生成修订稿并自检、串联 `process_revision`。
+- `scripts/vendor/docx_trackdiff/`：内嵌的上游 `docx-trackdiff` v1.0.0（保留其 `LICENSE` 与 `NOTICE.md`）。
+- `scripts/revision_log.py`：JSONL 追加留痕（哈希、改动幅度、事实校验结果）、Markdown 汇总报告与 `process_revision`。
+- `scripts/ai_disclosure.py`：模板渲染器 + 扁平 `key: value` 配置读取（可读取姐妹项目 `school-format.yaml` 顶层标量键）+ JSONL 汇总。
+- `evals/run_evals.py`：公开评测门禁（不误伤、模板分离度、保真回归），随 CI 运行。
 
 ### 姐妹项目（外部链接，不重复维护）
 

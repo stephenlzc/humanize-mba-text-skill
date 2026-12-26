@@ -23,11 +23,14 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install optional lxml for Word track-changes tests
+      - name: Install lxml for integrated docx-trackdiff tests
         run: python -m pip install --upgrade pip && python -m pip install "lxml>=4.6"
 
       - name: Run unit tests
         run: PYTHONPATH=. python -m unittest discover -s tests -v
+
+      - name: Run public evaluation gate
+        run: python3 evals/run_evals.py
 
       - name: Smoke test documented CLI pipeline (clean directory)
         run: |
@@ -40,11 +43,17 @@ jobs:
           python3 scripts/fact_guard.py --original examples/cv_before.txt --revised examples/cv_before.txt
           python3 - "$TMPDIR" <<'PY'
           import json, pathlib, sys
+          sys.path.insert(0, ".")
+          from scripts.docx_redline import text_to_docx
+
           root = pathlib.Path(sys.argv[1])
           for name in ("report.json", "det.json"):
               json.loads((root / name).read_text(encoding="utf-8"))
           for name in ("fb_from_main.md", "fb_from_multi.md"):
               text = (root / name).read_text(encoding="utf-8")
               assert "发现问题数**: 0" not in text, f"unexpected zero issues in {name}"
-          print("Smoke test passed.")
+          text_to_docx("原文第一段，数字2023与引用[1]。\n\n第二段结尾。", root / "draft.docx")
+          print("Smoke test part 1 passed.")
           PY
+          python3 scripts/docx_redline.py extract "$TMPDIR/draft.docx" -o "$TMPDIR/draft_extracted.txt"
+          python3 scripts/docx_redline.py redline --old "$TMPDIR/draft.docx" --revised "$TMPDIR/draft_extracted.txt" -o "$TMPDIR/tracked.docx" --log "$TMPDIR/revision_log.jsonl" --markdown "$TMPDIR/trace.md" --disclosure-out "$TMPDIR/disclosure.md" --strict

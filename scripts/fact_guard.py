@@ -42,7 +42,11 @@ _N_EQ_RE = re.compile(r"(?<![A-Za-z])[Nn]\s*=\s*(\d+(?:\.\d+)?)")
 # 这些单位改变数值口径（如 20% vs 20、20万元 vs 20），必须保留在单位键里
 _UNIT_SENSITIVE = {"%", "个百分点", "元", "万元", "亿元", "千元", "百元", "万", "亿", "倍", "基点", "bps"}
 _CITATION_BRACKET_RE = re.compile(r"\[\s*\d+(?:\s*[-–—,，、]\s*\d+)*\s*\]")
-_AUTHOR_YEAR_RE = re.compile(r"([\u4e00-\u9fff]{2,4}|[A-Za-z][A-Za-z.\-]{1,20})\s*[（(]\s*((?:19|20)\d{2})\s*[）)]")
+# 作者-年份引用先定位括号年份，再向左提取紧邻的作者标识：
+# 中文姓名取紧邻汉字串的最后 2 字（对前文语境不敏感，避免「张三」在句首提取为张三、
+# 在「整理与张三」中提取成「理与张三」），英文取紧邻的字母姓氏。
+_YEAR_PAREN_RE = re.compile(r"[（(]\s*((?:19|20)\d{2})\s*[）)]")
+_ASCII_NAME_TAIL_RE = re.compile(r"([A-Za-z][A-Za-z.\-]*)\s*$")
 _FIG_TABLE_RE = re.compile(r"[图表]\s*\d+(?:\s*[-–—.]\s*\d+)*")
 _YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _ACRONYM_RE = re.compile(r"\b[A-Z][A-Z0-9]{1,7}\b")
@@ -72,13 +76,61 @@ class _AnchorBag:
     number_contexts: dict = field(default_factory=dict)
 
 
+def _extract_author_years(text: str) -> tuple[Counter, list[tuple[int, int]]]:
+    counts: Counter = Counter()
+    spans: list[tuple[int, int]] = []
+    for m in _YEAR_PAREN_RE.finditer(text):
+        pos = m.start()
+        while pos > 0 and text[pos - 1] in " \t":
+            pos -= 1
+        etal = False
+        # Optional "等" or "et al." between name and year
+        if pos > 0 and text[pos - 1] == "等":
+            etal = True
+            pos -= 1
+            while pos > 0 and text[pos - 1] in " \t":
+                pos -= 1
+        else:
+            et_al_m = re.search(r"\bet\s+al\.?$", text[max(0, pos - 15):pos])
+            if et_al_m:
+                etal = True
+                pos = max(0, pos - 15) + et_al_m.start()
+                while pos > 0 and text[pos - 1] in " \t":
+                    pos -= 1
+
+        j = pos
+        while j > 0 and "\u4e00" <= text[j - 1] <= "\u9fff":
+            j -= 1
+        cjk_run = text[j:pos]
+        if len(cjk_run) >= 2:
+            name_key = cjk_run[-2:]
+            start = pos - 2
+        elif len(cjk_run) == 1:
+            name_key = cjk_run
+            start = j
+        else:
+            prefix = text[max(0, pos - 30):pos]
+            am = _ASCII_NAME_TAIL_RE.search(prefix)
+            if not am:
+                continue
+            name_key = am.group(1)
+            start = max(0, pos - 30) + am.start(1)
+        key = f"{name_key}{'等' if etal else ''}({m.group(1)})"
+        counts[key] += 1
+        spans.append((start, m.end()))
+    return counts, spans
+
+
 def _extract_bag(text: str) -> _AnchorBag:
     bag = _AnchorBag()
 
-    # 这些结构已单独建桶（引用标号、作者年份、图表编号），数字不重复计入普通数字桶。
-    # N=120 同时保留 sample_sizes 记录与数值桶，方便改写成「120份问卷」仍能对应。
-    excluded_spans: list[tuple[int, int]] = []
-    for rx in (_CITATION_BRACKET_RE, _AUTHOR_YEAR_RE, _FIG_TABLE_RE):
+    ay_counts, ay_spans = _extract_author_years(text)
+    bag.author_years = ay_counts
+
+    # 引用标号、图表编号、作者-年份引用已单独建桶，其内部数字不重复计入普通数字桶。
+    # N=120 保留 sample_sizes 记录且其数值保留在普通数字桶，方便改写成「120份问卷」仍能对应。
+    excluded_spans: list[tuple[int, int]] = list(ay_spans)
+    for rx in (_CITATION_BRACKET_RE, _FIG_TABLE_RE):
         excluded_spans.extend(m.span() for m in rx.finditer(text))
 
     def _is_excluded(pos: int) -> bool:
@@ -96,19 +148,16 @@ def _extract_bag(text: str) -> _AnchorBag:
         key = f"{value}{norm_unit}" if norm_unit in _UNIT_SENSITIVE else value
         int_val = int(Decimal(value)) if value.replace(".", "", 1).isdigit() else 0
         is_small_count = int_val < 10 and "." not in raw and norm_unit in ("", "个", "项")
-        is_hard = not is_small_count
-        if is_hard:
+        if is_small_count:
+            bag.soft_numbers[key] += 1
+        else:
             bag.hard_numbers[key] += 1
             bag.number_contexts.setdefault(
                 key, " ".join(text[max(0, m.start() - 12):m.end() + 12].split())
             )
-        else:
-            bag.soft_numbers[key] += 1
 
     for m in _CITATION_BRACKET_RE.finditer(text):
         bag.citations[re.sub(r"\s+", "", m.group(0)).replace("，", ",").replace("、", ",")] += 1
-    for m in _AUTHOR_YEAR_RE.finditer(text):
-        bag.author_years[f"{m.group(1)}({m.group(2)})"] += 1
     for m in _FIG_TABLE_RE.finditer(text):
         norm = re.sub(r"\s+", "", m.group(0))
         norm = re.sub(r"[-–—.]", "-", norm)
@@ -125,7 +174,7 @@ def _extract_bag(text: str) -> _AnchorBag:
 # (label, negated_pattern, affirmative_pattern_in_revised_only)
 _POLARITY_RULES = [
     ("「未通过」被改成肯定通过", r"(?:未通过|没有通过|未获通过)", r"(?<!未)(?<!不)通过(?:了)?(?:检验|测试|考核|显著性)"),
-    ("「不显著」被改成显著结论", r"(?:不显著|不具显著性|未达到显著|未达显著)", r"(?:显著为正|显著为负|显著正向影响|显著负向影响|具有显著影响|显著提升|显著降低了)"),
+    ("「不显著/未显著」被改成显著结论", r"(?:不显著|未显著|不具显著性|未达到显著|未达显著)", r"(?:显著为正|显著为负|显著正向影响|显著负向影响|具有显著影响|显著(?:提升|提高|增加|降低|减少|改善|促进|抑制)了?)"),
     ("「负相关」被改成正相关", r"(?:负相关|反向相关|负向影响)", r"(?:正相关|正向相关|显著正相关)"),
     ("「不支持假设」被改成支持假设", r"(?:不支持[^，。]{0,6}假设|假设[^，。]{0,4}未(?:得到)?支持)", r"(?:支持[^，。]{0,4}假设|假设(?:得到|得到了)?支持|验证了[^，。]{0,4}假设|假设成立)"),
 ]
@@ -196,7 +245,10 @@ def compare_anchors(original: str, revised: str) -> FactCheckReport:
 
     polarity_alerts: list[str] = []
     for label, neg_re, pos_re in _POLARITY_RULES:
-        if re.search(neg_re, original) and re.search(pos_re, revised):
+        # Remove negated spans first so phrases like 「未显著降低」 do not self-match
+        # the inner 「显著降低」 when checking pre-existing affirmative claims.
+        orig_without_neg = re.sub(neg_re, "", original)
+        if re.search(neg_re, original) and re.search(pos_re, revised) and not re.search(pos_re, orig_without_neg):
             polarity_alerts.append(f"疑似极性反转（{label}），请人工核对原文结论方向。")
 
     warnings: list[str] = []

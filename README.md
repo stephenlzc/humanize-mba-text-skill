@@ -24,8 +24,10 @@
 - **一致的评分与计划**：TOML 的 `weight` 真正参与打分；`modify_plan` 覆盖全部正则与分析器问题（`modify_plan` 清空即没有剩余命中）。
 - **事实锚点保真门**（`scripts/fact_guard.py`）：改写前后比对百分比、金额、年份、样本量、文献标号 `[12]`、作者-年份引用、图表编号与关键否定结论（如「未通过」被改成「通过」）；区分硬锚点与「三个方面」这类软计数，减少误报。
 - **安全格式自动修复**（`feedback_generator.py --apply`）：白名单机制只清理多余空白，不执行外部 JSON 传来的任意正则，绝不覆盖原稿。
+- **Word 原生修订稿（深度集成 `docx-trackdiff`）**：本仓库直接内嵌了 [`docx-trackdiff`](https://github.com/stephenlzc/docx-trackdiff) v1.0.0 引擎（`scripts/vendor/docx_trackdiff/`，MIT 协议），生成真正的 `<w:ins>`/`<w:del>` 修订痕迹并自动开启 Word「修订模式」。每次生成后自动跑官方 **7 项机器自检**（接受全部修订=新稿、拒绝全部修订=原稿、图片字节无损等），未通过自动删文件报错。
+- **改写留痕与 AI 使用声明**：自动追加 `revision_log.jsonl`（时间、模型、用途、章节、SHA256、改动幅度、锚点校验结果），渲染 Markdown 留痕报告，并按学校常见要求生成《AI 工具使用声明》或简短脚注草稿（内置 4 套可自定义模板）。
 - **与姐妹项目分工清晰**：五章写作课、选题闸门、理论菜单不在本仓库重复维护，统一链接到 [`MBA-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)。
-- **测试与 CI 公开**：零第三方依赖的核心检测逻辑在 Python 3.11 / 3.13 上跑完整单元测试与 CLI 冒烟测试。
+- **测试与公开评测门禁**：159+ 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
 
 ---
 
@@ -33,7 +35,12 @@
 
 ### 1. 克隆仓库
 
-要求 **Python ≥ 3.11**（使用标准库 `tomllib`）。核心检测、保真与反馈功能**不需要安装任何第三方包**。
+要求 **Python ≥ 3.11**（使用标准库 `tomllib`）。文本检测、事实保真、留痕与声明生成功能**不需要安装任何第三方包**。只有生成 **Word 修订稿 `.docx`** 时需要 `lxml`（内嵌的 `docx-trackdiff` 引擎依赖它，无需再装 `docx-trackdiff` 本身）：
+
+```bash
+# 仅在需要生成 Word 修订稿时执行
+python3 -m pip install lxml
+```
 
 ```bash
 git clone https://github.com/stephenlzc/humanize-mba-text-skill.git
@@ -119,6 +126,66 @@ python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
 
 而「3 个方面」改成「以下几个方面」、把 `N=240` 写成「240 份问卷」这类正常表达变化不会被误判为失败（细节见 `scripts/fact_guard.py` 顶部注释）。
 
+### 5. Word 原生修订稿（内置 `docx-trackdiff`，无需另装）
+
+它把 `docx-trackdiff` 直接集成在本仓库里（`scripts/vendor/docx_trackdiff/`），一条命令完成：**生成修订稿 → 7 项自检 → 事实保真校验 → 写留痕日志 → 出声明草稿**。
+
+**方式 A（最推荐，格式零损失）**：你或导师直接在 Word / WPS 里改完保存为 `revised.docx`（学校模板的样式、表格、图片都在），然后做对比：
+
+```bash
+python3 scripts/docx_redline.py redline \
+  --old draft.docx --revised revised.docx -o revised_tracked.docx \
+  --log revision_log.jsonl --markdown 留痕报告.md --disclosure-out 使用声明草稿.md \
+  --model "你实际使用的模型名" --school "XX大学" --author-name "张三"
+```
+
+**方式 B（Agent 只产出文本时）**：从 `draft.docx` 提取段落给 Agent 改，再把改后的 `revised.txt` 变成 Word 修订稿：
+
+```bash
+python3 scripts/docx_redline.py extract draft.docx -o draft.txt
+# 让 Agent 基于 draft.txt 另存改写稿 revised.txt（不要覆盖 draft.txt）
+python3 scripts/docx_redline.py redline \
+  --old draft.docx --revised revised.txt -o revised_tracked.docx \
+  --log revision_log.jsonl --markdown 留痕报告.md --disclosure-out 使用声明草稿.md --strict
+```
+
+- `--strict` 的语义：Word 修订稿仍然会忠实生成（它如实记录你给它的新文本），但**事实锚点校验失败时进程返回退出码 `1`**，方便自动流水线拦截。
+- 如果内置自检（7 项）本身不通过，程序会**直接删除生成的 `.docx` 并报错退出（退出码 2）**，不会把坏文件交给你。
+- 打开输出的 `revised_tracked.docx` → Word「审阅」→「所有标记」，可逐条接受或拒绝修订；「拒绝所有修订」能还原原稿与原图。
+
+### 6. 纯文本改写的留痕与声明
+
+没有 `.docx` 时，用 `revision_log.py` 一次完成事实校验与留痕披露文件：
+
+```bash
+python3 scripts/revision_log.py \
+  --original before.txt --revised after.txt \
+  --log revision_log.jsonl --markdown 留痕报告.md --disclosure-out 使用声明草稿.md \
+  --template generic_statement --model "kimi-k3.2-flash" --school "XX大学" --section "第3章"
+```
+
+以后想基于累计的日志重新导出声明或报告，不必再加新记录：
+
+```bash
+python3 scripts/ai_disclosure.py --list-templates
+python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.jsonl \
+  --school "XX大学" --author "张三" -o 声明.md
+
+# 也可传入姐妹项目的 school-format.yaml（只读取顶层 school/author/model 标量键）
+python3 scripts/ai_disclosure.py --template generic_statement --config school-format.yaml -o 声明.md
+```
+
+内置 4 套声明模板（都在 `references/ai-disclosure-templates.toml`，可自行增改学校专用措辞后通过 `--templates` 传入）：
+
+| 模板 id | 适用场景 |
+|---|---|
+| `generic_statement` | 通用《使用人工智能工具情况说明》结构完整版（工具/开发者/版本/日期/环节/过程/核验） |
+| `footnote` | 脚注或致谢处的一句话简短披露 |
+| `declaration_page` | 单独成页声明版（含使用明细表、承诺条款与签名栏） |
+| `unused_statement` | 未使用声明参考版（**仅限确实未使用 AI 时**，模板自带防误签警示） |
+
+> 这些模板是起草参考，不是学校官方表格；正式提交前请对照本校研究生院最新通知核对格式。若日志中存在未通过的锚点校验，生成的声明里会主动标出 `⚠️` 提醒先修正，不会替你掩盖问题。
+
 ---
 
 ## 推荐的 Agent 改写流程
@@ -131,7 +198,8 @@ python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
    - 对策写清谁做、怎么做，但不新增原文没有的预算数字或时间节点；
    - 保留学术语体，不故意加「有趣的是」「令人惊讶的是」。
 4. **跑 `fact_guard.py`**：确认硬锚点 100% 保留、无新增编造数字。
-5. **复检与人工确认**：再跑一次 `detect_ai_patterns.py` 确认 `modify_plan` 清空；由作者本人通读定稿，并按学校规定披露 AI 使用情况。
+5. **生成留痕与修订稿**：用 `docx_redline.py redline`（Word 稿件）或 `revision_log.py`（纯文本）记录 `revision_log.jsonl`，按需要输出声明草稿；如实填写 `--model` 与 `--section`。
+6. **复检与人工确认**：再跑一次 `detect_ai_patterns.py` 确认 `modify_plan` 清空；由作者本人通读定稿，并按学校规定披露 AI 使用情况。
 
 ### 与姐妹项目的衔接
 
@@ -158,6 +226,7 @@ humanize-mba-text-skill/
 ├── references/
 │   ├── rewrite-guide.md             # 唯一人读改写策略：三主线、五章示例、自检清单
 │   ├── ai-writing-patterns.md       # AI 写作特征补充说明
+│   ├── ai-disclosure-templates.toml # AI 使用声明模板（可用 --templates 自定义覆盖）
 │   ├── chinese-paper-humanization-rules.toml  # 规则加载入口（指向 rules/）
 │   └── rules/
 │       ├── index.toml               # 渐进式规则索引
@@ -166,26 +235,34 @@ humanize-mba-text-skill/
 │       └── categories/*.toml        # 6 个规则文件，共 66 类正则规则
 ├── scripts/
 │   ├── rule_loader.py               # TOML 加载（进程内缓存）
-│   ├── detect_ai_patterns.py        # 主检测器：统一管线 + 唯一 CLI 主入口
+│   ├── detect_ai_patterns.py        # 主检测器：统一管线 + CLI 主入口
 │   ├── multi_detector.py            # 统一引擎的兼容封装（旧类名/CLI 可用）
 │   ├── feedback_generator.py        # 修改建议报告与白名单安全格式修复
 │   ├── fact_guard.py                # 事实锚点保真门
+│   ├── revision_log.py              # JSONL 改写留痕 + 报告/声明编排
+│   ├── ai_disclosure.py             # AI 使用声明生成器（4 套模板，读日志自动汇总）
+│   ├── docx_redline.py              # Word 修订稿一体化 CLI（提取/红线/自检/留痕）
+│   ├── vendor/docx_trackdiff/       # 内嵌 docx-trackdiff v1.0.0 引擎（保留 MIT LICENSE 与 NOTICE）
 │   ├── detect_compare.py            # 改写前后句长 CV 对比报告
 │   └── analyzers/                   # 散文统计、跨段统计、按句聚合与改写计划
-└── tests/                           # 公开单元测试与 CLI 契约测试（私有语料测试除外）
+├── evals/
+│   ├── cases.json                   # 公开评测样本（原创合成文本，不含知网版权段落）
+│   └── run_evals.py                 # 不误伤、分离度与保真回归评测门禁
+└── tests/                           # 公开单元/集成/契约测试（私有语料测试除外）
 ```
 
 > 仓库不包含 `human-writing-paper/`（真实学位论文语料）、`AI_artifact_detection/` 及调用外部 LLM 生成样本的本地校准脚本；它们被 `.gitignore` 明确排除，从未进入公开仓库历史。
 
 ---
 
-## 运行测试
+## 运行测试与评测
 
 ```bash
 python3 -m unittest discover -s tests
+python3 evals/run_evals.py
 ```
 
-所有核心测试只依赖标准库；若本地依赖了私有校准脚本的几项测试，默认被 `.gitignore` 排除在公开仓库之外。CI 在每次 push / PR 时在 Python 3.11 和 3.13 上运行全部公开测试和干净目录下的 CLI 冒烟测试。
+除 `docx` 红线集成测试在缺 `lxml` 时自动跳过外，核心测试只依赖标准库。CI 会在 Python 3.11 和 3.13 上安装 `lxml`、跑完整测试套件（含图片字节保留与 7 项红线自检）、跑 `evals/run_evals.py` 评测门禁，并在干净临时目录下跑全部文档命令的冒烟测试。
 
 ## 学术诚信与合规说明
 
