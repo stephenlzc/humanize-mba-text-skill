@@ -1,7 +1,7 @@
 # Humanize MBA Text
 
 [![CI](https://github.com/stephenlzc/humanize-mba-text-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/stephenlzc/humanize-mba-text-skill/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 
 A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flags template-heavy phrasing, mechanical structures, and AI clichés, and pairs that with a deterministic **fact-preservation gate** so polishing never silently changes numbers, citations, or conclusions.
@@ -101,4 +101,12 @@ GitHub Actions installs `lxml`, runs all unit/integration tests (including image
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Starting with **v2.0.0**, this repository is licensed under the official **[MIT + No Capture License (MITNC-1.1)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`; full text in [`LICENSE`](LICENSE), canonical source: [the-shop/mitnc](https://github.com/the-shop/mitnc)).
+
+Key notes (the English text in `LICENSE` governs):
+
+- **NC = No Capture, NOT NonCommercial.** Commercial use, forks, and resale remain free for everyone who is not an Excluded Party.
+- **Excluded Parties are specific AI labs by conduct**, not ordinary users. Under §2(d), independent non-Excluded users may use the Work with their chosen third-party AI services for their own ephemeral session-scoped inference (the AI service itself gains no right to retain, train on, evaluate, or distill the Work).
+- **Source-Available, not OSI Open Source.** GitHub displays it as `Other`, which is expected.
+- **Upstream MIT notice preserved:** the vendored engine in `scripts/vendor/docx_trackdiff/` remains under its original [MIT License](scripts/vendor/docx_trackdiff/LICENSE) (see [NOTICE.md](scripts/vendor/docx_trackdiff/NOTICE.md)).
+- **Prior versions unchanged:** releases up to `v1.5.x` (tags `v1.5.0`, `v1.5.1`, etc.) remain under their original MIT license.

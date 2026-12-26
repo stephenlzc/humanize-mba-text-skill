@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Integration tests for integrated docx-trackdiff engine (scripts/docx_redline.py).
 
 Skips cleanly when lxml is not installed (core text tools remain zero-dependency).

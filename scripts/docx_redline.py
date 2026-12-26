@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Word 原生修订稿（Track Changes）一体化流水线。
 
 内嵌 docx-trackdiff v1.0.0 引擎（scripts/vendor/docx_trackdiff，MIT 协议），

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """统一检测入口：规则正则 + 散文结构统计 + 跨段语义链，一次扫描生成一份 JSON/Markdown 报告。
 
 使用方法（在任意工作目录均可直接运行）：

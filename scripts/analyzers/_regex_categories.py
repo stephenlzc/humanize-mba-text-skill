@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Lightweight wrapper around ``iter_regex_categories`` for hit-level access.
 
 The chain analyzers (dimensions 3, 4, 5) need more than boolean "did this rule

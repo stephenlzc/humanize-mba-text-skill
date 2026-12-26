@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Dimension 6 — Sentence-length distribution uniformity (paragraph-level CV).
 
 AI-generated prose typically exhibits low variation in sentence length within a

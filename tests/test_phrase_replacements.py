@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Verify the four target categories carry `phrase_replacements` in TOML.
 
 The dict supplies `phrase_replacements` for high-impact rewrite rules whose

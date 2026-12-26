@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """改写留痕（Revision Provenance Log）。
 
 每次改写生成一条可审计记录：时间、工具与版本、宿主模型、用途与章节、输入/输出哈希、

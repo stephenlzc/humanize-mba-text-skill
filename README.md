@@ -1,7 +1,7 @@
 # Humanize MBA Text — 中文 MBA 论文去模板腔与表达优化
 
 [![CI](https://github.com/stephenlzc/humanize-mba-text-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/stephenlzc/humanize-mba-text-skill/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 
 面向中国 MBA / EMBA 毕业论文的**表达层优化**工具：定位并改写文本里的模板腔、AI 套话与机械结构，同时用确定性脚本守住底线——**数字不能改、文献引用不能丢、否定结论不能反转**。
@@ -272,11 +272,22 @@ python3 evals/run_evals.py
 
 ## 许可证
 
-本仓库代码与文档基于 [MIT License](LICENSE) 发布。
+自 **v2.0.0** 起，本仓库采用 **`the-shop/mitnc` 官方 [MIT + No Capture License (MITNC-1.1)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)**（全文见根目录 [`LICENSE`](LICENSE)，`SPDX-License-Identifier: LicenseRef-MITNC-1.1`）。
+
+请特别注意以下几点（细节一律以 [`LICENSE`](LICENSE) 英文原文为准）：
+
+- **`NC` 是 No Capture，不是 NonCommercial**：对非 Excluded Party 的个人、团队与企业，商业使用、修改、二次分发都是自由的。
+- **限制对象不是普通用户**：被排除的是符合 §2(a) 条款行为标准的特定 AI 实验室（Excluded Party）及为其利益运行的爬虫、训练或评测系统。普通独立用户按 §2(d) 为自己目的把文本或代码交给第三方 AI 服务做**临时会话推理**不受此限（AI 服务方本身不得据此留存、训练或评估本作品）。
+- **Source-Available（源码可见）而非 OSI 开源**：由于排除了特定主体，它不符合 OSI 开源定义，GitHub 右侧 License 栏会显示为 `Other`，这是该许可证的预期现象。
+- **第三方组件许可保留**：`scripts/vendor/docx_trackdiff/` 内嵌自上游 MIT 项目 `docx-trackdiff` v1.0.0，按规范保留其原始 [`LICENSE`](scripts/vendor/docx_trackdiff/LICENSE) 与 [`NOTICE.md`](scripts/vendor/docx_trackdiff/NOTICE.md)。
+- **历史版本不变**：v1.5.x 及更早版本（对应 GitHub tag `v1.5.0`、`v1.5.1` 等）仍按发布时的 MIT 许可证授权；变更只对本版本起的新发布生效。
+- **平台条款提醒**：发布在 GitHub 等平台上时，平台服务条款授予平台的托管权利不因本许可证而撤销（详见 `the-shop/mitnc` README 的说明）。
 
 ---
 
 相关项目：
 
 - [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance)：MBA 论文选题、结构、证据与行文写作指导（姐妹项目）
+- [docx-trackdiff](https://github.com/stephenlzc/docx-trackdiff)：Word 原生修订对比与自检工具（v2.0 已内嵌其引擎）
+- [the-shop/mitnc](https://github.com/the-shop/mitnc)：MITNC-1.1 许可证原文与说明
 - [humanizer-academic-zh](https://github.com/cangtianhuang/humanizer-academic-zh)：中文学术语感改写参考

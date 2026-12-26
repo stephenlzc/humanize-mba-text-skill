@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Dimension 8a — Inter-paragraph structural uniformity.
 
 A paragraph's "structure" can be summarised as a coarse 4-tuple:

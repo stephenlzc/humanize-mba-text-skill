@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """改写反馈生成器（v2.0）。
 
 消费统一检测报告 JSON（或旧版融合结果 / 修改计划 JSON），产出人类可读的修改建议报告。

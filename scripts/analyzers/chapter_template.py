@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Dimension 8b — Chapter-template uniformity.
 
 When chapters share a `shape` — same intro section, same body length bucket,

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """统一检测引擎的兼容层（v2.0）。
 
 历史上本文件维护了一套独立的 RuleBasedDetector / StatisticalDetector /

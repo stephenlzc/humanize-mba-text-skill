@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """End-to-end test for the semantic-chain pipeline (dimensions 3, 4, 5).
 
 Verifies that the chain analyzers surface through both public detection

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Rewrite planner — turn ``AnalyzerIssue`` lists into structured modify plans.
 
 Designed for humanizers (LLM or human) to act on. The planner is *not* a

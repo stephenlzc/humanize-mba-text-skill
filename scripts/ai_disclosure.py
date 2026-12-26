@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """AI 工具使用声明草稿生成器。
 
 根据学校要求选择模板（通用声明 / 简短脚注 / 单独成页声明 / 未使用声明），

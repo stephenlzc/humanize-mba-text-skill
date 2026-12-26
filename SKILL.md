@@ -1,5 +1,6 @@
 ---
 name: humanize-mba-text
+license: LicenseRef-MITNC-1.1
 description: >
   去除中文文本中的 AI 生成痕迹与模板腔，使其更符合中国 MBA 毕业论文的自然写作风格，并通过事实锚点校验防止数字与引用被改坏。
   当用户提到"去 AI 痕迹"、"去除 AI 写作痕迹"、"MBA 论文改写"、"让这段文字更像人写的"、"去除机器感"、"论文润色留痕"、"Word修订稿"、"AI使用声明"等关键词时触发。
@@ -131,3 +132,11 @@ python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.
 - 行文落笔习惯：`https://github.com/stephenlzc/MBA-thesis-writing-guidance/blob/main/references/prose.md`
 - 分章写作规范：`https://github.com/stephenlzc/MBA-thesis-writing-guidance/tree/main/references/chapters`
 - 十条写作原则与 AI 使用边界：`https://github.com/stephenlzc/MBA-thesis-writing-guidance/blob/main/references/principles.md`、`.../references/ai-use.md`
+
+## 许可证（MITNC-1.1 / No Capture）
+
+自 v2.0.0 起本 Skill 采用 [`LICENSE`](LICENSE) 中的 **MIT + No Capture License（MITNC-1.1，`SPDX-License-Identifier: LicenseRef-MITNC-1.1`）**，原文与规则见 <https://github.com/the-shop/mitnc/tree/v1.1>。
+
+- `NC` 指 **No Capture**（反 AI 实验室知识圈占），**不是 NonCommercial**：非 Excluded Party 的用户可自由商用、修改与再分发。
+- 排除对象是按 §2(a) 条款认定的 Excluded Party（及为其利益运行的爬虫/系统）；**独立用户为自己目的将作品用于其自选的 AI 工具做临时会话推理不受 §2 限制（见 §2(d)）**，但该 AI 服务方不因此获得留存、训练、评估或蒸馏本作品的权利。
+- 本许可证属于 Source-Available（非 OSI 开源）。`scripts/vendor/docx_trackdiff/` 为内嵌的上游 MIT 组件，保留其原始 MIT `LICENSE` 与版权声明。v1.5.x 及更早历史版本仍按原 MIT 许可证授权。

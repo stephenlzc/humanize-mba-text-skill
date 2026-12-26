@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Pin the new ``ModifyEntry.before_after_example`` field.
 
 The field is additive: it must always be present in the serialized form, and

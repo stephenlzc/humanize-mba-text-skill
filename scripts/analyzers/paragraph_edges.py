@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 """Dimension 10 — Paragraph-edge (lead-in / lead-out) template repetition.
 
 AI loves to start paragraphs with the same handful of phrases ("综上所述",
