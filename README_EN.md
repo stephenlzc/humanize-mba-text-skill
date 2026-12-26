@@ -26,6 +26,8 @@
 
 This is an AI writing trace detection and removal tool specifically designed for **Chinese MBA theses**. Based on the academic norms and practical requirements of MBA theses, it uses multi-dimensional detection methods to identify AI-generated features in text and provides specific modification suggestions to help you rewrite AI-generated text into natural, humanized academic writing style.
 
+This repo changes wording, not judgment. For topic gates, five-chapter structure, evidence, and actionable recommendations, use the sister project [MBA Thesis AI Writing Guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance) first, then come here to remove machine tone, then check the spine on their revision checklist.
+
 ### ✨ Version 1.5 New Features (Paragraph-Level Sentence CV + Report Readability)
 
 - 📐 **Paragraph-level sentence-length CV**: Adapts the `AI_artifact_detection` method, using the coefficient of variation (CV) of sentence length within a paragraph as the core AI signal. Chinese is measured in CJK characters, English in words
@@ -726,6 +728,7 @@ This project uses [MIT License](LICENSE) - see LICENSE file for details
 
 ## 🔗 Related Projects
 
+- [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance) — Sister project: AI-assisted MBA thesis writing guidance (topic gates, five-chapter structure, evidence and recommendations). This repo removes machine tone; that one gets the thesis right. Load both.
 - [thesis-optimizer](https://github.com/Haimbeau1o/thesis-optimizer) - Academic Paper Intelligent Optimization System (Computer Deep Learning Direction)
 - [cangtianhuang/humanizer-academic-zh](https://github.com/cangtianhuang/humanizer-academic-zh) - Humanizer Chinese Academic Edition: a complementary *rewrite + polish* Skill to our *detect + quantify* path. Its 25-pattern taxonomy is grouped into 5 categories (expression / language / style / fillers / communication residue). v1.3.0 of this project merged patterns 21–25 into the progressive-load TOML (`references/rules/categories/*.toml`) as `filler_phrases` (boosted), `chatbot_conversation_residue` (boosted), `sycophantic_praise` (new), etc.
 

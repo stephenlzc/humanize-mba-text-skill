@@ -1,6 +1,9 @@
 ---
 name: humanize-mba-text
-description: 去除中文文本中的 AI 生成痕迹，使其更符合中国 MBA 毕业论文的自然写作风格。当用户提到"去 AI 痕迹"、"去除 AI 写作痕迹"、"MBA 论文改写"、"让这段文字更像人写的"、"去除机器感"等关键词时触发。适用于需要降低文本 AI 特征、提升学术写作自然度的场景。
+description: >
+  去除中文文本中的 AI 生成痕迹，使其更符合中国 MBA 毕业论文的自然写作风格。
+  当用户提到"去 AI 痕迹"、"去除 AI 写作痕迹"、"MBA 论文改写"、"让这段文字更像人写的"、"去除机器感"等关键词时触发。
+  选题、开题、五章结构、对策太空请接到 mba-thesis-writing-guidance；本 Skill 改说法、不改判断。
 ---
 
 # 去除 AI 写作痕迹 - MBA 论文风格优化
@@ -11,6 +14,12 @@ description: 去除中文文本中的 AI 生成痕迹，使其更符合中国 MB
 ## 任务目标
 
 将带有明显 AI 生成特征的中文文本改写为自然、人类化的 MBA 毕业论文风格文本，符合中国 MBA 毕业论文的学术规范和实践导向。
+
+## 和 mba-thesis-writing-guidance 怎么接
+
+本 Skill 改说法，不改判断，定位是**加强**（enhancement）。选题、五章结构、证据路径、对策，以及落笔时的句长和连接词习惯，交给姐妹项目 [`mba-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)（其 `references/prose.md`）。
+
+顺序：对方先把题目、结构、证据立住，并且按写作习惯尽量写顺 → 一节已经能站住、仍整齐或仍像模板时，用本 Skill 检测并改说法 → 再回到对方的改稿清单，看主线、对应关系和数字有没有被润色带跑。用户一上来就要开题、大纲、对策太空：先交对方，不要在本 Skill 里重做五章制教学。
 
 ## 核心原则
 
@@ -87,18 +96,20 @@ SKILL.md 不再展开具体的识别词表与改写规则——它们以**结构
 
 ### 使用方法
 
+> 以下命令在本仓库根目录执行（`python3 -m` 可确保 `scripts` 包导入路径正确）。
+
 ```bash
-# 基础检测（含 modify_plan）
-python scripts/detect_ai_patterns.py input.txt --output report.json
+# 基础检测（统一 JSON 报告：matches + modify_plan + high_risk_annotations）
+python3 -m scripts.detect_ai_patterns input.txt --output report.json
 
-# 多维度融合检测
-python scripts/multi_detector.py input.txt --output report.md
+# 多维度融合检测（输出 JSON 供下一步消费；如需 Markdown 报告加 --format markdown）
+python3 -m scripts.multi_detector input.txt --format json --output detection_result.json
 
-# 生成修改建议
-python scripts/feedback_generator.py detection_result.json --text input.txt --output feedback.md
+# 基于上一步的 JSON 生成修改建议（不要传 report.md，也不要把 plan.json 当作完整报告传）
+python3 scripts/feedback_generator.py detection_result.json --text input.txt --output feedback.md
 
-# 自动修复空格等简单问题
-python scripts/feedback_generator.py detection_result.json --text input.txt --apply
+# 自动修复空格等简单格式问题（生成 input_fixed.txt，不覆盖原文）
+python3 scripts/feedback_generator.py detection_result.json --text input.txt --apply
 ```
 
 ### 检测结果解读
@@ -165,9 +176,9 @@ python scripts/feedback_generator.py detection_result.json --text input.txt --ap
 - `references/strategy_optimization.toml` — 三维协同 + 评估标准
 - `references/mba_rewrite_checklist.toml` — 改写检查清单 + 硬阈值
 - `references/chapter_rewrite_rules.toml` — 五章节特定改写规则
-- `references/strategy_ai_reduction.md` — 策略文档（人读版，gitignored 但本地有）
-- `references/strategy_plagiarism.md` — 策略文档（同上）
-- `references/strategy_polishing.md` — 策略文档（同上）
+- `references/strategy_ai_reduction.md` — 策略文档（人读版，随仓库发布）
+- `references/strategy_plagiarism.md` — 策略文档（人读版，随仓库发布）
+- `references/strategy_polishing.md` — 策略文档（人读版，随仓库发布）
 
 ### 配套指南
 

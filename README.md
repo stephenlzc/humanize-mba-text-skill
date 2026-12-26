@@ -26,6 +26,8 @@
 
 这是一个专门为**中国 MBA 毕业论文**设计的 AI 写作痕迹检测与去除工具。基于 MBA 论文的学术规范和实践要求，通过多维度检测方法识别文本中的 AI 生成特征，并提供具体的修改建议，帮助你将 AI 生成的文本改写为自然、人类化的学术写作风格。
 
+本仓库改说法，不改判断，是成节之后的**加强**。选题、五章结构、证据和对策，以及落笔时尽量写顺，请与姐妹项目 [MBA 毕业论文 AI 辅助写作指导](https://github.com/stephenlzc/MBA-thesis-writing-guidance) 一起用：对方先立住并按写作习惯落笔，这里再检测仍像模板的地方；最后回到对方的改稿清单核对主线。
+
 ### ✨ 版本 1.5 新特性（段落级句长 CV + 报告可读性升级）
 
 - 📐 **段落级句长 CV 分析**：参考 `AI_artifact_detection` 方法，以段落内句子长度的变异系数（CV）作为核心 AI 信号，中文按 CJK 字符、英文按单词计数
@@ -102,24 +104,25 @@
 git clone https://github.com/stephenlzc/humanize-mba-text-skill.git
 cd humanize-mba-text-skill
 
-# 安装依赖（如需使用 transformers 模型）
-pip install transformers torch
+# 检测脚本仅依赖 Python 3.11+ 标准库，无需安装第三方包
 ```
 
 ### 基础使用
 
+> 从项目根目录运行以下命令（使用 `python3 -m` 方式可确保子模块导入正常）。
+
 #### 1. 基础检测
 
 ```bash
-# 使用基础规则检测
-python scripts/detect_ai_patterns.py your_text.txt --format markdown --output report.md
+# 规则 + 散文结构 + 语义链统一检测（输出 JSON 或 Markdown）
+python3 -m scripts.detect_ai_patterns your_text.txt --format json --output report.json
 ```
 
 #### 2. 多维度融合检测（推荐）
 
 ```bash
-# 使用多维度检测
-python scripts/multi_detector.py your_text.txt --format markdown --output report.md --plan plan.json
+# 输出供 feedback_generator 直接消费的 JSON（同时含 fusion_result 与 modification_plan）
+python3 -m scripts.multi_detector your_text.txt --format json --output detection_result.json
 ```
 
 #### 3. 生成修改建议
@@ -230,7 +233,7 @@ git clone https://github.com/stephenlzc/humanize-mba-text-skill.git
 
 ### 6. 结构化改写计划（v1.3）
 
-`detect_ai_patterns.AIPatternDetector.generate_report()` 和 `multi_detector.FusionEngine.detect()` 都会暴露 `modify_plan` 键，每行一条 `ModifyEntry`：
+`detect_ai_patterns.AIPatternDetector.generate_report()` 返回的字典包含 `modify_plan` 键（当前版本覆盖散文结构与语义链问题；正则命中项见 `matches` 与按句聚合的 `high_risk_annotations`），每行一条 `ModifyEntry`：
 
 ```json
 {
@@ -591,9 +594,9 @@ python scripts/multi_detector.py your_text.txt --plan modification_plan.json
 ### 批量处理
 
 ```bash
-# 处理多个文件
+# 处理多个文件（在项目根目录执行，需先 mkdir -p reports）
 for file in *.txt; do
-    python scripts/multi_detector.py "$file" --output "reports/${file%.txt}_report.md"
+    python3 -m scripts.multi_detector "$file" --format markdown --output "reports/${file%.txt}_report.md"
 done
 ```
 
@@ -720,6 +723,7 @@ done
 
 ## 🔗 相关项目
 
+- [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance) - 姐妹项目：MBA 毕业论文 AI 辅助写作指导（选题闸门、五章结构、证据与对策）。本仓库去机器腔，对方把论文写对，两条一起用。
 - [thesis-optimizer](https://github.com/Haimbeau1o/thesis-optimizer) - 学术论文智能优化系统（计算机深度学习方向）
 - [cangtianhuang/humanizer-academic-zh](https://github.com/cangtianhuang/humanizer-academic-zh) - Humanizer 中文学术版：与本项目「检测 + 量化定位」路径互补的「改写 + 润色」Skill；25 类语义模式按表达 / 语言 / 风格 / 填充词 / 交流痕迹五大类组织。本项目 v1.3.0 已将其中「模式 21-25」并入渐进式加载的 `references/rules/categories/*.toml`（`filler_phrases` / `chatbot_conversation_residue` / `sycophantic_praise` 等）。
 
