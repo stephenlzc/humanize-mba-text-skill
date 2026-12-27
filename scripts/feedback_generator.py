@@ -47,10 +47,21 @@ class ModificationRule:
 # 仅允许纯空白字符调整的规则（无词语增删，绝不改动数字与引用）。
 _AUTO_FIX_SUBPATTERNS: Dict[str, List[tuple[str, str]]] = {
     "mixed_spacing": [
-        (r"([\u4e00-\u9fff])[ \t]+([A-Za-z])", r"\1\2"),
-        (r"([A-Za-z0-9])[ \t]+([\u4e00-\u9fff])", r"\1\2"),
-        (r"([\u4e00-\u9fff])[ \t]+(\d+(?:\.\d+)?%?)", r"\1\2"),
+        (r"([\u4e00-\u9fff])[ \t]+([A-Za-z0-9])", r"\1\2"),
+        (r"([\u4e00-\u9fff])[ \t]+([图表])", r"\1\2"),
+        (r"([A-Za-z0-9%％)\]）】])[ \t]+([\u4e00-\u9fff])", r"\1\2"),
+        (r"([\u4e00-\u9fff])[ \t]+([（(【\[])", r"\1\2"),
+        (r"([（(【\[])[ \t]+([A-Za-z0-9])", r"\1\2"),
+        (r"([A-Za-z0-9%％])[ \t]+([)）\]】])", r"\1\2"),
+        (r"([）)\]】])[ \t]+([\u4e00-\u9fff])", r"\1\2"),
         (r"(\d)[ \t]+([%％])", r"\1\2"),
+    ],
+    # Statistical operators: M = 3.263 -> M=3.263, p < 0.05 -> p<0.05, N = 120 -> N=120
+    "stat_symbol_spacing": [
+        (r"([A-Za-z0-9\u03b1-\u03c9\u0391-\u03a9%％])[ \t]+([=＝])[ \t]*", r"\1\2"),
+        (r"([A-Za-z0-9\u03b1-\u03c9\u0391-\u03a9%％])[ \t]*([=＝])[ \t]+", r"\1\2"),
+        (r"([A-Za-z0-9\u03b1-\u03c9\u0391-\u03a9%％])[ \t]+([<>≤≥±])[ \t]*", r"\1\2"),
+        (r"([A-Za-z0-9\u03b1-\u03c9\u0391-\u03a9%％])[ \t]*([<>≤≥±])[ \t]+", r"\1\2"),
     ],
 }
 
@@ -92,8 +103,9 @@ class FeedbackGenerator:
                 priority=cat.get("severity", "medium"),
             )
         # mixed_spacing 标注其可机械修复的替换串（仅用于展示，实际执行走白名单）
-        if "mixed_spacing" in rules:
-            rules["mixed_spacing"].replacement = r"\1\2"
+        for _auto_id in _AUTO_FIX_SUBPATTERNS:
+            if _auto_id in rules:
+                rules[_auto_id].replacement = r"\1\2"
         return rules
 
     def _rule_meta(self, issue_type: str, fallback_suggestion: str = "", fallback_priority: str = "medium") -> ModificationRule:

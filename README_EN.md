@@ -8,6 +8,11 @@ A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flag
 
 > **Scope**: this repo changes wording, not judgment. Topic selection, five-chapter structure, evidence chains, and recommendations belong to the sister project [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance). It does **not** promise to beat CNKI or any other commercial AIGC detector; `ai_score` is an internal rule-density heuristic, not an AIGC probability.
 
+## What Changed in v2.2
+
+- **Hard mixed-spacing rule**: in Chinese context, spaces are no longer allowed around numbers, English words/abbreviations, citation brackets, figure/table numbers, and statistical operators (`2024 年`→`2024年`, `ZS 公司`→`ZS公司`, `见 [48]`→`见[48]`, `图 1-1`→`图1-1`, `M = 3.263`→`M=3.263`, `p < 0.05`→`p<0.05`). `mixed_spacing` was extended (comma numbers, bracket citations, figure/table numbers, parenthesis boundaries) and a new `stat_symbol_spacing` category (67 categories / 253 regexes) was added. Normal spaces between English words are preserved.
+- `feedback_generator.py --apply` whitelist covers both spacing categories safely (fact anchors re-checked before writing). Tests: 173.
+
 ## What Changed in v2.1
 
 - **CNKI 2026 timeline corrected & documented**: China's CNKI upgraded AIGC detection to **4.0 on 2026-01-08** (official "text–semantics–logic" three-layer announcement) and again to **V4.5 on 2026-10-24 22:00–10-25 02:00** (notice on CNKI login pages dated 10-23). After the October upgrade, many users reported the same unchanged thesis going from "green" to heavily flagged; on 11-17 CNKI customer service confirmed the algorithm upgrade and said the suspected-AI rate "will be higher" during a "transitional iteration stage", that the result is "for reference only, not the final basis", and that manual review can be requested. See [`docs/cnki-2026-aigc-updates.md`](docs/cnki-2026-aigc-updates.md) for the verified timeline and what is **unverified third-party speculation** (specific dimension counts, 0.5 thresholds, colour bands).
@@ -16,7 +21,7 @@ A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flag
 
 ## What Changed in v2.0
 
-- **One unified engine**: `scripts/detect_ai_patterns.py` runs all 66 TOML regex categories (242 regexes), 5 prose-structure analyzers, and 10 cross-paragraph chain analyzers in a single pass. TOML files are parsed once per process; regexes are precompiled.
+- **One unified engine**: `scripts/detect_ai_patterns.py` runs all 67 TOML regex categories (253 regexes), 5 prose-structure analyzers, and 10 cross-paragraph chain analyzers in a single pass. TOML files are parsed once per process; regexes are precompiled.
 - **Consistent scoring and complete `modify_plan`**: TOML `weight` values are actually used; `modify_plan` covers both regex and analyzer issues, so an empty `modify_plan` genuinely means zero remaining matches.
 - **Compatibility shims, not competing engines**: `multi_detector.py` and `feedback_generator.py` keep their legacy classes and CLI flags, but delegate to the unified pipeline. Direct invocation (`python3 scripts/multi_detector.py ...`) works from any directory.
 - **No more silent "0% low-risk" reports**: `feedback_generator.py` accepts reports from `detect_ai_patterns.py`, `multi_detector.py`, or legacy `--plan` output, and exits non-zero on unrecognized JSON instead of printing a fake 0-issue report.

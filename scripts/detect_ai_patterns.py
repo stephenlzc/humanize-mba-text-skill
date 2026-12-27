@@ -249,6 +249,8 @@ class AIPatternDetector:
     def _match_suggestion(self, pattern_id: str, pattern_info: Dict, match) -> str:
         if pattern_id == "mixed_spacing" and match.lastindex and match.lastindex >= 2:
             return f"删除空格：{match.group(1)}{match.group(2)}"
+        if pattern_id == "stat_symbol_spacing":
+            return "删除统计符号两侧空格（如 M=3.263、p<0.05、N=120）"
         return pattern_info["suggestion"]
 
     @staticmethod

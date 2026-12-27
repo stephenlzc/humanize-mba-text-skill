@@ -22,14 +22,14 @@
 
 ## 特性一览
 
-- **统一检测引擎**（`scripts/detect_ai_patterns.py`）：66 类 TOML 正则规则（242 条正则）+ 5 个散文结构分析器（段落级句长 CV、段长 CV、段首末模板、结构均一性、章节章法）+ 10 个跨段模板/链式统计 + 按句聚合的 `high_risk_annotations` + **段落级规则密度排行 `paragraph_risk`**（v2.1）。一次扫描，一处出结果。
+- **统一检测引擎**（`scripts/detect_ai_patterns.py`）：67 类 TOML 正则规则（253 条正则）+ 5 个散文结构分析器（段落级句长 CV、段长 CV、段首末模板、结构均一性、章节章法）+ 10 个跨段模板/链式统计 + 按句聚合的 `high_risk_annotations` + **段落级规则密度排行 `paragraph_risk`**（v2.1）。一次扫描，一处出结果。
 - **一致的评分与计划**：TOML 的 `weight` 真正参与打分；`modify_plan` 覆盖全部正则与分析器问题（`modify_plan` 清空即没有剩余命中）。
 - **事实锚点保真门**（`scripts/fact_guard.py`）：改写前后比对百分比、金额、年份、样本量、文献标号 `[12]`、作者-年份引用、图表编号与关键否定结论（如「未通过」被改成「通过」）；区分硬锚点与「三个方面」这类软计数，减少误报。
-- **安全格式自动修复**（`feedback_generator.py --apply`）：白名单机制只清理多余空白，不执行外部 JSON 传来的任意正则，绝不覆盖原稿。
+- **安全格式自动修复**（`feedback_generator.py --apply`）：白名单机制只清理多余空白，不执行外部 JSON 传来的任意正则，绝不覆盖原稿。v2.2 起覆盖中英数字混排、方括号引用、图表编号、全角括号边界，以及统计符号 `M = 3.263`→`M=3.263`、`p < 0.05`→`p<0.05`、`N = 120`→`N=120`（纯英文单词间空格保留）。
 - **Word 原生修订稿（深度集成 `docx-trackdiff`）**：本仓库直接内嵌了 [`docx-trackdiff`](https://github.com/stephenlzc/docx-trackdiff) v1.0.0 引擎（`scripts/vendor/docx_trackdiff/`，MIT 协议），生成真正的 `<w:ins>`/`<w:del>` 修订痕迹并自动开启 Word「修订模式」。每次生成后自动跑官方 **7 项机器自检**（接受全部修订=新稿、拒绝全部修订=原稿、图片字节无损等），未通过自动删文件报错。
 - **改写留痕与 AI 使用声明**：自动追加 `revision_log.jsonl`（时间、模型、用途、章节、SHA256、改动幅度、锚点校验结果），渲染 Markdown 留痕报告，并按学校常见要求生成《AI 工具使用声明》或简短脚注草稿（内置 4 套可自定义模板）。
 - **与姐妹项目分工清晰**：五章写作课、选题闸门、理论菜单不在本仓库重复维护，统一链接到 [`MBA-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)。
-- **测试与公开评测门禁**：167 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
+- **测试与公开评测门禁**：173 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
 
 ---
 
@@ -236,7 +236,7 @@ humanize-mba-text-skill/
 │       ├── index.toml               # 渐进式规则索引
 │       ├── chapter-categories.toml  # 章节类型识别规则
 │       ├── metrics.toml             # 连接词/第一人称/并列词表
-│       └── categories/*.toml        # 6 个规则文件，共 66 类正则规则
+│       └── categories/*.toml        # 6 个规则文件，共 67 类正则规则
 ├── scripts/
 │   ├── rule_loader.py               # TOML 加载（进程内缓存）
 │   ├── detect_ai_patterns.py        # 主检测器：统一管线 + CLI 主入口

@@ -40,7 +40,7 @@ category_ids = ["ai_buzzwords", "excessive_connectors", "negative_parallelism", 
 [[rule_files]]
 id = "formatting"
 path = "categories/formatting.toml"
-category_ids = ["mixed_spacing", "hyphen_chain", "english_double_quotes", "dash_overuse", "list_style", "markdown_residue", "emoji_formatting", "bold_overuse", "placeholder_text", "chatbot_conversation_residue", "knowledge_cutoff_disclaimer", "prompt_leakage", "title_colon_vertical_list"]
+category_ids = ["mixed_spacing", "hyphen_chain", "english_double_quotes", "dash_overuse", "list_style", "markdown_residue", "emoji_formatting", "bold_overuse", "placeholder_text", "chatbot_conversation_residue", "knowledge_cutoff_disclaimer", "prompt_leakage", "title_colon_vertical_list", "stat_symbol_spacing"]
 
 [[rule_files]]
 id = "structure"
