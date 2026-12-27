@@ -63,7 +63,7 @@ class UnifiedPipelineContractTest(unittest.TestCase):
 
             _run_cli("detect_ai_patterns.py", "input.txt", "-o", "report.json", cwd=d)
             report = json.loads((d / "report.json").read_text(encoding="utf-8"))
-            self.assertEqual(report["schema_version"], "2.0")
+            self.assertEqual(report["schema_version"], "2.1")
             self.assertGreater(report["summary"]["total_issues"], 0)
             self.assertTrue(all(m["line_number"] >= 1 for m in report["matches"]))
 

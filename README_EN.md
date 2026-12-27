@@ -8,6 +8,12 @@ A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flag
 
 > **Scope**: this repo changes wording, not judgment. Topic selection, five-chapter structure, evidence chains, and recommendations belong to the sister project [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance). It does **not** promise to beat CNKI or any other commercial AIGC detector; `ai_score` is an internal rule-density heuristic, not an AIGC probability.
 
+## What Changed in v2.1
+
+- **CNKI 2026 timeline corrected & documented**: China's CNKI upgraded AIGC detection to **4.0 on 2026-01-08** (official "text–semantics–logic" three-layer announcement) and again to **V4.5 on 2026-10-24 22:00–10-25 02:00** (notice on CNKI login pages dated 10-23). After the October upgrade, many users reported the same unchanged thesis going from "green" to heavily flagged; on 11-17 CNKI customer service confirmed the algorithm upgrade and said the suspected-AI rate "will be higher" during a "transitional iteration stage", that the result is "for reference only, not the final basis", and that manual review can be requested. See [`docs/cnki-2026-aigc-updates.md`](docs/cnki-2026-aigc-updates.md) for the verified timeline and what is **unverified third-party speculation** (specific dimension counts, 0.5 thresholds, colour bands).
+- **New `paragraph_risk` / `paragraph_risk_summary` fields** (schema 2.1): per-paragraph regex rule-density ranking (local heuristic, NOT a CNKI verdict) with `density_score`, top rules, line/char spans and preview. Use it together with the actually red-flagged paragraphs of your official report—global averages can hide a hot paragraph. The Markdown report shows a Top-10 table.
+- **Do not over-rewrite on a red result**: after the Oct upgrade even human-written papers (author names, project titles, interview transcripts) were reportedly flagged, and repeated runs fluctuate. Fix only genuinely templated paragraphs, keep your drafts/evidence, and use `docx_redline.py` + `revision_log.py` as supporting material for a manual review.
+
 ## What Changed in v2.0
 
 - **One unified engine**: `scripts/detect_ai_patterns.py` runs all 66 TOML regex categories (242 regexes), 5 prose-structure analyzers, and 10 cross-paragraph chain analyzers in a single pass. TOML files are parsed once per process; regexes are precompiled.

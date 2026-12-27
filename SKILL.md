@@ -17,7 +17,10 @@ description: >
 
 1. **改说法，不改判断，不改事实**：不编造新数字、新文献、新访谈；保留原稿的数据、引用编号、图表编号与否定结论。
 2. **不和姐妹项目抢职责**：选题、开题、五章结构、证据链、问题—原因—对策对应关系交给 [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance)（行文习惯见其 `references/prose.md`，分章写法见其 `references/chapters/`，学校优先原则见其 `references/format-standards.md`）。
-3. **合规与诚信**：本 Skill 用于提升作者已有内容的表达质量与可读性，**不承诺规避或降低任何商业 AIGC 检测系统的判定结果**。知网 2026 年升级的 AIGC 4.0 已针对「同义词替换式非实质改写」做了抗干扰。2026 年高校普遍要求 AI 使用声明与过程留痕，请提醒用户遵守本校规定、保留修改记录。
+3. **合规与诚信**：本 Skill 用于提升作者已有内容的表达质量与可读性，**不承诺规避或降低任何商业 AIGC 检测系统的判定结果**。
+   - 知网 2026-01-08 的 AIGC 检测 4.0 升级强调「文本—语义—逻辑」三层识别与对非实质性表达变换的抗干扰；**2026-10-24 晚又完成 V4.5 升级**（知网登录页 10-23 预告，10-24 22:00–25 02:00）。11 月澎湃等媒体报道多篇未改动文稿由「绿」转「红」；知网客服 11-17 回应称升级后疑似率更高、目前属于「版本迭代的过渡阶段」，疑似率仅作参考、不是最终依据，可申请人工复核。
+   - **不要因一次标红就全文推倒重写，更不要用同义词批量替换、隐藏字符或故意写病句。** 先核对本校当批次要求与官方报告里真正被标红的段落/章节，再按段处理（见下方 `paragraph_risk`）。规范通顺的学术文字、作者姓名、项目名称、录音转写本身就可能被误标。
+   - 2026 年高校普遍要求 AI 使用声明与过程留痕；提醒用户保留原稿、修改记录、原始数据与访谈材料，必要时凭 `docx_redline.py` / `revision_log.py` 产出的材料申请人工复核。时间线与来源见 [`docs/cnki-2026-aigc-updates.md`](docs/cnki-2026-aigc-updates.md)（区分官方事实 / 媒体报道 / 未证实传言）。
 4. **数据安全**：含企业内部数据、客户信息、未公开经营指标的内容先做脱敏；不把涉密材料发往外部接口。
 
 ### 推荐协作顺序
@@ -91,9 +94,17 @@ python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.
 ## 检测结果怎么读
 
 - `summary.ai_score`：**0–100 启发式规则密度分**（综合 severity 与 TOML `weight` 按百字归一），越高说明命中模板规则越密集；它**不是 AI 生成概率**。风险参考线：`≥70` 优先重写表达结构，`40–69` 针对性优化，`<40` 只做细节润色。
+- `paragraph_risk[]`（v2.1 新增，schema 2.1）：**段落级规则密度排行**（仅 TOML 正则命中，按 `max(段字数,100)` 归一，带 `density_score` / `density_level` / `top_rules` / `line_start..line_end` / `preview`），`paragraph_risk_summary` 给总量与最高分。**它是本地定位参考，不是知网按段判定**；请配合官方送检报告里真正标红的段落看，Markdown 报告里有 Top 10 表。
 - `high_risk_annotations[]`：按句聚合的高风险句子，附该句触发的规则、短语替换建议与真实改写对。**改写时优先逐句消费它**，只改打标句，别全文推倒重写。
 - `modify_plan[]`：按严重度排序的改写计划，覆盖正则与结构/链问题，含 `rewrite_template` / `recommended_replacements` / `before_after_example`。
 - `matches[]`：每条带真实 `line_number` 与 `char_start/char_end`。
+
+### 如果送检被标红 / AIGC 疑似率突然升高（2026-10 之后）
+
+1. **先核对日期与版本**：2026-10-24 知网 V4.5 升级前后的报告不是一把尺子；以学校指定平台/版本与本校当批次红线为准（各校 15%–40% 不等）。
+2. **看段落，不看总平均**：先看官方报告标红的段落/章节，再用 `paragraph_risk` / `high_risk_annotations` 定位本地高密度段/句；只改真有问题的那几段。
+3. **警惕误判**：升级后媒体实测有纯人工论文、作者姓名、项目名称、录音转写被标红，同稿复测还会波动——正常的学术段落不要为了降分故意改乱、改口语或塞虚拟细节。
+4. **留证 + 复核**：保留初稿版本、原始数据、访谈转写、导师沟通记录；用 `docx_redline.py` 生成 Word 原生修订稿、`revision_log.py` 留痕，作为向学校或平台申请人工复核的佐证（知网客服称疑似率仅参考、可发官方帮助邮箱人工复核）。
 
 ## 改写硬规则（执行前必读）
 
@@ -118,6 +129,7 @@ python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.
 - `references/ai-writing-patterns.md`：AI 写作特征补充说明。
 - `references/ai-disclosure-templates.toml`：AI 使用声明模板（`string.Template` `$占位符`；学校有特殊措辞时可复制一份自定义并用 `--templates` 传入）。
 - 输出契约细节见 [`docs/usage-and-schema.md`](docs/usage-and-schema.md)；句长 CV 说明见 `docs/cv-report.md`。
+- 知网 2026 年 1 月 4.0 / 10 月 V4.5 升级的时间线、官方回应与传言辨析见 [`docs/cnki-2026-aigc-updates.md`](docs/cnki-2026-aigc-updates.md)。
 
 ### 留痕与红线脚本
 

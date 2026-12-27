@@ -22,14 +22,18 @@ v2.0 后：
 
 | 字段 | 说明 |
 | --- | --- |
-| `schema_version` | 固定为 `"2.0"` |
+| `schema_version` | `"2.1"`（v2.1 起；v2.0 为 `"2.0"`） |
 | `summary` | `total_issues` / `high_severity` / `medium_severity` / `low_severity` / `detected_chapter` / `ai_score`（0–100 规则密度分）/ `risk_level`（`high` ≥70、`medium` 40–69.9、`low` <40）/ `score_note` |
 | `metrics` | `connector_density`、`sentence_length_std`、`sentence_cv`、`paragraph_cv` 及散文/语义链各项计数 |
 | `matches` | 全部问题命中列表，每项含 `pattern_name`、`pattern_type`、`line_number`、`content`、`suggestion`、`severity`、`context`、`char_start`、`char_end`、`weight` |
 | `high_risk_annotations` | 按句聚合的高风险标注（v1.4 起）：一句一行，附触发规则、短语替换建议与示例改写对，供 LLM 直接逐句消费 |
 | `modify_plan` | 覆盖**正则规则与统计/链分析器**的统一改写计划，按严重度排序；**`modify_plan` 为空当且仅当 `matches` 为空** |
 | `chapter_specific_advice` | 按章节类型给出的针对性表达建议 |
+| `paragraph_risk` | v2.1 新增：逐段规则密度排行（文档顺序），每项含 `index`、`line_start`、`line_end`、`char_start`、`char_end`、`char_count`、`issue_count`、`high_count`、`density_score`（0–100 本地规则密度）、`density_level`（≥30 high / ≥15 medium / >0 low / 0 none，仅本地自定义分段，不是任何平台阈值）、`top_rules`、`preview`。只统计 TOML 正则命中（带精确 char 偏移）；结构/链分析器指标在 `metrics` 中。**不是知网/维普按段判定结果。** |
+| `paragraph_risk_summary` | v2.1 新增：`total_paragraphs`、`flagged_paragraphs`、`highest_score`、`note` |
 | `cv_report_markdown` | 段落级句长 CV Markdown 片段 |
+
+> **为何加 `paragraph_risk`（v2.1）**：2026-10-24 知网 AIGC 检测 V4.5 升级后，媒体报道大量「原来绿、现在红」的案例，第三方分析称其按段落/句子触发标红——总率是平均数，单段仍可能超标。该字段帮助定位本地规则命中密度最高的段落；完整时间线与官方/传闻辨析见 [`docs/cnki-2026-aigc-updates.md`](cnki-2026-aigc-updates.md)。
 
 `multi_detector.py -f json` 的输出是**超集信封**：除 `fusion_result` 与 `modification_plan`（兼容旧读取方）外，同时包含顶层的 `matches`、`summary`、`modify_plan`，因此可以直接传给 `feedback_generator.py`。`--plan` 写出的也是这份完整信封，不再是不兼容的孤立片段。
 

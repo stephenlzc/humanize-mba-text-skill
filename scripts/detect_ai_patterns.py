@@ -43,7 +43,7 @@ from scripts.analyzers._types import AnalyzerIssue  # noqa: E402
 from scripts.analyzers.cv_report import render_markdown as render_cv_report  # noqa: E402
 
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 PROSE_ANALYZER_LABEL = "结构统计"
 CHAIN_ANALYZER_LABEL = "语义链统计"
 
@@ -114,6 +114,83 @@ def _estimate_issue_offset(issue: AnalyzerIssue, text: str, starts: list[int]) -
             idx = min(max(target - 1, 0), len(non_empty) - 1)
             return non_empty[idx]
     return 0
+
+
+def _paragraph_spans(text: str) -> list[tuple[int, int]]:
+    """Return (start, end) char offsets of non-empty paragraphs (blank-line separated)."""
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    for m in list(re.finditer(r"\n[ \t]*\n", text)) + [None]:
+        seg_end = m.start() if m else len(text)
+        s, e = pos, seg_end
+        while s < e and text[s].isspace():
+            s += 1
+        while e > s and text[e - 1].isspace():
+            e -= 1
+        if s < e:
+            spans.append((s, e))
+        if m:
+            pos = m.end()
+    return spans
+
+
+def _build_paragraph_risk(
+    text: str, matches: list["PatternMatch"], regex_ids: set[str], line_starts: list[int]
+) -> list[dict]:
+    """Per-paragraph regex rule-density ranking (local heuristic, NOT a CNKI result).
+
+    Motivation: media reports around the 2026-10-24 CNKI V4.5 update say reports may
+    flag text paragraph-by-paragraph, so a low global average can still hide a hot
+    paragraph. Only regex matches with accurate char offsets are attributed here;
+    document-level prose/chain stats stay in metrics.
+    """
+    spans = _paragraph_spans(text)
+    regex_matches = [m for m in matches if m.pattern_type in regex_ids and m.char_start >= 0]
+    out: list[dict] = []
+    for idx, (s, e) in enumerate(spans, 1):
+        within = [m for m in regex_matches if s <= m.char_start < e]
+        char_count = e - s
+        weighted = sum(_SEVERITY_WEIGHT.get(m.severity, 1) * max(0.0, m.weight) for m in within)
+        density = round(min(100.0, weighted / (max(char_count, 100) / 100.0) * 10.0), 1) if within else 0.0
+        # Local relative bands only (calibrated against evals/: natural prose scores
+        # well below 30, template-heavy paragraphs sit in 30-100). NOT any platform threshold.
+        if density >= 30.0:
+            level = "high"
+        elif density >= 15.0:
+            level = "medium"
+        elif density > 0:
+            level = "low"
+        else:
+            level = "none"
+        by_rule: dict[str, dict] = {}
+        for m in within:
+            item = by_rule.setdefault(
+                m.pattern_type,
+                {"pattern_type": m.pattern_type, "pattern_name": m.pattern_name, "count": 0, "weighted": 0.0},
+            )
+            item["count"] += 1
+            item["weighted"] += _SEVERITY_WEIGHT.get(m.severity, 1) * max(0.0, m.weight)
+        top_rules = sorted(by_rule.values(), key=lambda r: -r["weighted"])[:3]
+        for r in top_rules:
+            r["weighted"] = round(r["weighted"], 2)
+        preview = re.sub(r"\s+", " ", text[s:e])[:48]
+        out.append(
+            {
+                "index": idx,
+                "line_start": _line_no_of(line_starts, s),
+                "line_end": _line_no_of(line_starts, max(s, e - 1)),
+                "char_start": s,
+                "char_end": e,
+                "char_count": char_count,
+                "issue_count": len(within),
+                "high_count": sum(1 for m in within if m.severity == "high"),
+                "density_score": density,
+                "density_level": level,
+                "top_rules": top_rules,
+                "preview": preview + ("…" if char_count > 48 else ""),
+            }
+        )
+    return out
 
 
 class AIPatternDetector:
@@ -364,6 +441,14 @@ class AIPatternDetector:
             cv_report_markdown = render_cv_report(prose_report.metrics, include_footer=False)
 
         risk_level = "high" if ai_score >= 70 else "medium" if ai_score >= 40 else "low"
+        starts = _line_starts(text)
+        paragraph_risk = _build_paragraph_risk(text, matches, set(self.patterns.keys()), starts)
+        paragraph_risk_summary = {
+            "total_paragraphs": len(paragraph_risk),
+            "flagged_paragraphs": sum(1 for p in paragraph_risk if p["density_score"] > 0),
+            "highest_score": max((p["density_score"] for p in paragraph_risk), default=0.0),
+            "note": "本地规则密度定位，不是知网等平台的按段判定；送检报告标红的段落请优先复核。",
+        }
         return {
             "schema_version": SCHEMA_VERSION,
             "summary": {
@@ -386,6 +471,8 @@ class AIPatternDetector:
             "high_risk_annotations": high_risk_annotations,
             "modify_plan": modify_plan,
             "chapter_specific_advice": self._get_chapter_advice(chapter_type),
+            "paragraph_risk": paragraph_risk,
+            "paragraph_risk_summary": paragraph_risk_summary,
             "cv_report_data": bool(cv_report_markdown),
             "cv_report_markdown": cv_report_markdown,
         }
@@ -452,6 +539,32 @@ def format_markdown_report(report: Dict) -> str:
 
     if len(report["matches"]) > 50:
         md += f"\n*还有 {len(report['matches']) - 50} 条未显示，完整列表见 JSON 报告的 matches 字段*\n"
+
+    paragraph_risk = report.get("paragraph_risk") or []
+    if paragraph_risk:
+        top_paras = sorted(
+            [p for p in paragraph_risk if p["density_score"] > 0],
+            key=lambda p: (-p["density_score"], p["index"]),
+        )[:10]
+        md += (
+            "\n## 段落级规则密度排行（Top 10）\n\n"
+            "> 这是**本地规则命中密度的相对定位**，不是知网/维普的检测结果。"
+            "媒体报道 2026-10-24 知网升级 V4.5 后检测更敏感、可能按段标红；"
+            "若你的送检报告有标红段落，请优先复核标红段与本表高密度段。"
+            "密度分 0–100 由本地正则命中加权后按字数归一；分层阈值 ≥30/≥15 仅为本地相对参考。\n\n"
+        )
+        if top_paras:
+            md += "| 段落 | 行范围 | 密度分 | 命中 | 主要规则 | 段落预览 |\n|---:|---|---:|---:|---|---|\n"
+            for p in top_paras:
+                rules_txt = "、".join(f"{r['pattern_name']}×{r['count']}" for r in p["top_rules"]).replace("|", "\\|")
+                preview = p["preview"].replace("|", "\\|")
+                md += (
+                    f"| {p['index']} | {p['line_start']}–{p['line_end']} | {p['density_score']} | "
+                    f"{p['issue_count']} | {rules_txt} | {preview} |\n"
+                )
+        else:
+            md += "所有段落的规则命中密度均为 0。\n"
+        md += "\n"
 
     if report.get("high_risk_annotations"):
         md += "\n## 按句高风险聚合（供逐句改写）\n\n"
