@@ -29,7 +29,7 @@
 - **Word 原生修订稿（深度集成 `docx-trackdiff`）**：本仓库直接内嵌了 [`docx-trackdiff`](https://github.com/stephenlzc/docx-trackdiff) v1.0.0 引擎（`scripts/vendor/docx_trackdiff/`，MIT 协议），生成真正的 `<w:ins>`/`<w:del>` 修订痕迹并自动开启 Word「修订模式」。每次生成后自动跑官方 **7 项机器自检**（接受全部修订=新稿、拒绝全部修订=原稿、图片字节无损等），未通过自动删文件报错。
 - **改写留痕与 AI 使用声明**：自动追加 `revision_log.jsonl`（时间、模型、用途、章节、SHA256、改动幅度、锚点校验结果），渲染 Markdown 留痕报告，并按学校常见要求生成《AI 工具使用声明》或简短脚注草稿（内置 4 套可自定义模板）。
 - **与姐妹项目分工清晰**：五章写作课、选题闸门、理论菜单不在本仓库重复维护，统一链接到 [`MBA-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)。
-- **测试与公开评测门禁**：173 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
+- **测试与公开评测门禁**：176 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
 
 ---
 
@@ -85,7 +85,17 @@ python3 scripts/detect_ai_patterns.py input.txt --format markdown --output repor
 - `modify_plan`：按严重程度（high → medium → low）排序的改写清单，包含模板方向与参考示例。正则和分析器问题都在里面。
 - `matches`：逐条命中的原始列表，带真实 `line_number` 和 `char_start/char_end`。
 
-### 2. 生成可读的修改建议（或做安全格式清理）
+### 2. 让 Agent 直接帮你改写（推荐用法）
+
+**注意：Python 脚本只做检测定位，不会自动改写句式。** 直接跑 `detect_ai_patterns.py` 得到的是报告和建议；`feedback_generator.py --apply` 只清理空格等机械格式，不改措辞（这是为了避免自动删词把论文改坏）。真正的「改说法」由宿主 Agent（Claude Code / Codex / DSH 等）按报告逐句完成，并由 `fact_guard.py` 校验。
+
+所以最省事的用法是直接对 Agent 说：
+
+> 「帮我把这篇论文（文件路径：xxx.docx / xxx.txt）的 AI 腔去掉，改完把全文给我；数字、引用、图表编号不能变。」
+
+Agent 会被 `SKILL.md` 的默认交付契约要求：检测 → **逐句改写** → 交付改写后的完整正文/修订稿 → `fact_guard.py` 保真校验 → 再检测确认改善 → 汇报前后对比。**只交检测报告不算完成任务。**
+
+### 3. 生成可读的修改建议（或做安全格式清理）
 
 ```bash
 # 直接吃第 1 步的 report.json
@@ -97,7 +107,7 @@ python3 scripts/feedback_generator.py report.json --text input.txt --apply
 
 安全说明：`--apply` 只执行内置白名单空白规则，**不会**拿 JSON 里的自定义正则去删词；找不到对应字段或传了不认识的 JSON 时，会报错并以退出码 `2` 结束，绝不静默输出「0% 低风险」。
 
-### 3. 兼容入口 `multi_detector.py`
+### 4. 兼容入口 `multi_detector.py`
 
 如果你习惯用 `multi_detector.py`（或旧脚本调用它的类），它现在走同一个统一引擎，可以直接跑：
 
@@ -110,7 +120,7 @@ python3 scripts/feedback_generator.py plan.json --text input.txt -o feedback_fro
 
 上面四种 JSON 文件都可以互相喂给 `feedback_generator.py`，分数口径完全一致（`humanization_score = 1 - final_probability`）。
 
-### 4. 改写后的必做一步：事实保真校验
+### 5. 改写后的必做一步：事实保真校验
 
 把你改写前后的文本分别存为 `before.txt` 和 `after.txt`：
 
@@ -129,7 +139,7 @@ python3 scripts/fact_guard.py --original before.txt --revised after.txt --strict
 
 而「3 个方面」改成「以下几个方面」、把 `N=240` 写成「240 份问卷」这类正常表达变化不会被误判为失败（细节见 `scripts/fact_guard.py` 顶部注释）。
 
-### 5. Word 原生修订稿（内置 `docx-trackdiff`，无需另装）
+### 6. Word 原生修订稿（内置 `docx-trackdiff`，无需另装）
 
 它把 `docx-trackdiff` 直接集成在本仓库里（`scripts/vendor/docx_trackdiff/`），一条命令完成：**生成修订稿 → 7 项自检 → 事实保真校验 → 写留痕日志 → 出声明草稿**。
 
@@ -156,7 +166,7 @@ python3 scripts/docx_redline.py redline \
 - 如果内置自检（7 项）本身不通过，程序会**直接删除生成的 `.docx` 并报错退出（退出码 2）**，不会把坏文件交给你。
 - 打开输出的 `revised_tracked.docx` → Word「审阅」→「所有标记」，可逐条接受或拒绝修订；「拒绝所有修订」能还原原稿与原图。
 
-### 6. 纯文本改写的留痕与声明
+### 7. 纯文本改写的留痕与声明
 
 没有 `.docx` 时，用 `revision_log.py` 一次完成事实校验与留痕披露文件：
 

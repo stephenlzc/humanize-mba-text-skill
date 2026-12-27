@@ -30,7 +30,7 @@ import re
 import sys
 from typing import Any, Dict, Optional
 
-_TOOL_VERSION = "2.2.0"
+_TOOL_VERSION = "2.3.0"
 
 
 # 带硬语义的数字：小数、百分数、千分位数字、或普通整数。

@@ -479,6 +479,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 2
         fixed_path.write_text(fixed_text, encoding="utf-8")
         print(f"✅ 安全格式修复完成（{len(applied)} 项规则生效，事实锚点校验通过）: {fixed_path}")
+        print("ℹ️  注意：--apply 只清理空格等机械格式，不会改写句式、替换或删除词语。")
+        print("    需要真正改写正文时，请让宿主 Agent 按 report.json 的 high_risk_annotations / modify_plan 逐句改写，再用 fact_guard.py 校验。")
 
     fmt = args.format
     if fmt is None:

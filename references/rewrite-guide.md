@@ -13,6 +13,8 @@
 
 ## 二、推荐工作流（与脚本一一对应）
 
+> **交付标准**：用户要求「改写/去 AI 痕迹」时，任务结束必须交出**改写后的完整文本或文件**（Word 稿件则交带修订的 `.docx`）+ 事实保真校验结果，**不能只交检测报告或建议清单**。检测只是第一步；`feedback_generator.py --apply` 只清理空格，不会改句式。
+
 1. **检测定位**：跑 `scripts/detect_ai_patterns.py`，看 `high_risk_annotations`（按句聚合）与 `modify_plan`（按严重度排序，含替换词与示例）。
 2. **逐句改写**：只改被打标或确实读起来像模板的句子；每句改完默念一遍「作者在现场会这么跟同事解释吗」。
 3. **安全格式清理**（可选）：`scripts/feedback_generator.py report.json -t input.txt --apply` 只处理中英文间多余空格等空白，另存 `_fixed.txt`。
