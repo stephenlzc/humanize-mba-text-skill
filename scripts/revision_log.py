@@ -37,7 +37,7 @@ from scripts.fact_guard import compare_anchors, render_fact_check_markdown  # no
 from scripts.ai_disclosure import render_disclosure, read_flat_kv_config  # noqa: E402
 
 TOOL_NAME = "humanize-mba-text"
-TOOL_VERSION = "2.3.0"
+TOOL_VERSION = "2.4.0"
 TOOL_REPO = "https://github.com/stephenlzc/humanize-mba-text-skill"
 DEFAULT_PURPOSE = "学位论文语言表达润色（减少模板化句式与套话）"
 

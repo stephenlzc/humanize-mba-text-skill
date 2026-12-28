@@ -48,11 +48,38 @@ description: >
 ```
 输入文本
   → [统一检测] scripts/detect_ai_patterns.py 生成一份报告（matches + high_risk_annotations + modify_plan）
+  → [语义评审] scripts/semantic_review.py prepare → 你（宿主 LLM）按 rubric 逐段打分 → apply 合并
   → [反馈整理] scripts/feedback_generator.py 输出可读修改清单（可选 --apply 仅清理空白格式）
-  → [逐句改写] 按 high_risk_annotations / modify_plan 与 references/rewrite-guide.md 改说法（只改该改的句子）
+  → [逐句改写] 按 high_risk_annotations / modify_plan / 语义评审与 references/rewrite-guide.md 改说法（只改该改的句子）
   → [保真校验] scripts/fact_guard.py 核对改写前后的数字、引用、图表编号与结论极性
   → [复检收敛] 再跑检测确认 modify_plan 清空（modify_plan 为空 ⇔ matches 为空）
 ```
+
+### 语义评审（LLM）：补足规则检测的语义盲区
+
+规则只能抓词形与统计规律，**读不懂「这句话到底空不空泛、因果成不成立、证据支不支持作者判断」**。因此统一检测后增加一层**语义评审**：默认由你（宿主 LLM）按评审包里的 rubric 对内容类规则密度最高的散文段落逐段打 1–5 分（`template_tone` / `specificity` / `evidence_support` / `logical_flow` / `author_voice`）并给 `verdict`（keep/polish/rewrite）与理由；也可选用任意 OpenAI 兼容 API 自动完成。
+
+```bash
+# 1) 生成评审包 + 待填结果模板（宿主 LLM 默认用这条路径，无需 API Key）
+python3 scripts/semantic_review.py prepare --report report.json --text input.txt \
+    --out semantic_review_pack.json --result-template semantic_review_result.json --top 12
+
+# 2) 你（宿主 LLM）读 pack.units，按 pack.instructions/rubric 填写 semantic_review_result.json
+#    （每个 unit 填 5 个 1–5 整数分 + verdict + reason；可选 suggested_rewrite；不编造数据）
+
+# 3) 校验并合并回报告 JSON，同时输出带语义评审章节的 Markdown
+python3 scripts/semantic_review.py apply --report report.json --review semantic_review_result.json \
+    --pack semantic_review_pack.json --out report_with_semantic.json --out-md report_with_semantic.md
+
+# 可选：若环境有 OpenAI 兼容 API Key（LLM_API_KEY / DEEPSEEK_API_KEY 等），可自动评分
+LLM_API_KEY=sk-... python3 scripts/semantic_review.py call --pack semantic_review_pack.json \
+    --out semantic_review_result.json --model deepseek-chat --base-url https://api.deepseek.com/v1
+```
+
+- 评审包自动跳过表格/图注/标题碎片，只选中文占比≥50%、有内容类规则命中的散文段落（默认 Top 12）。
+- `semantic_template_score` = `(template_tone 均分-1)/4×100`，**是 LLM 主观语义评分，不是任何平台的检测结果**；不能作为学术不端认定依据。
+- 调用外部 API 前确认内容可外发；涉密/企业内部未公开材料先脱敏。
+- 评审结果落位：`report["semantic_review"]`（含 averages / semantic_template_score / semantic_verdict / items / global_findings）。
 
 所有脚本仅依赖 Python 3.11+ 标准库，且可在**任意工作目录**直接运行（内部已自举项目根路径）。
 
@@ -112,6 +139,7 @@ python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.
 - `high_risk_annotations[]`：按句聚合的高风险句子，附该句触发的规则、短语替换建议与真实改写对。**改写时优先逐句消费它**，只改打标句，别全文推倒重写。
 - `modify_plan[]`：按严重度排序的改写计划，覆盖正则与结构/链问题，含 `rewrite_template` / `recommended_replacements` / `before_after_example`。
 - `matches[]`：每条带真实 `line_number` 与 `char_start/char_end`。
+- `semantic_review`（v2.4 起，可选）：LLM 语义评审结果——`averages`（5 维均分）、`semantic_template_score`（0–100 主观模板腔分）、`semantic_verdict`、`items`（段落分数 / verdict / 理由）、`global_findings`。它补足规则引擎的语义盲区；不要把它当成检测平台的官方结论。
 
 ### 如果送检被标红 / AIGC 疑似率突然升高（2026-10 之后）
 
@@ -146,8 +174,9 @@ python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.
 - 输出契约细节见 [`docs/usage-and-schema.md`](docs/usage-and-schema.md)；句长 CV 说明见 `docs/cv-report.md`。
 - 知网 2026 年 1 月 4.0 / 10 月 V4.5 升级的时间线、官方回应与传言辨析见 [`docs/cnki-2026-aigc-updates.md`](docs/cnki-2026-aigc-updates.md)。
 
-### 留痕与红线脚本
+### 语义评审与留痕脚本
 
+- `scripts/semantic_review.py`：语义评审层（prepare 评审包 / apply 合并 / call 可选 OpenAI 兼容 API；默认由宿主 LLM 手工评审）。
 - `scripts/docx_redline.py`：`.docx` 文本提取与重建、调用内嵌 `docx-trackdiff` 生成修订稿并自检、串联 `process_revision`。
 - `scripts/vendor/docx_trackdiff/`：内嵌的上游 `docx-trackdiff` v1.0.0（保留其 `LICENSE` 与 `NOTICE.md`）。
 - `scripts/revision_log.py`：JSONL 追加留痕（哈希、改动幅度、事实校验结果）、Markdown 汇总报告与 `process_revision`。

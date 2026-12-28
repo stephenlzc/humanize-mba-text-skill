@@ -51,6 +51,16 @@ v2.0 后：
 2. **不覆盖原稿**：无论输入是 `.txt` 还是 `.md`，都写入同目录 `<文件名>_fixed.txt`（修复了 v1.5 中 `replace(".txt", "_fixed.txt")` 对非 `.txt` 文件覆盖原稿的 bug）；
 3. **事实锚点复核**：写入前调用 `scripts/fact_guard.py` 比对改写前后的数字、引用、图表号，确认无丢失后才落盘。
 
+## 3.5 语义评审块 `semantic_review`（v2.4，可选）
+
+规则引擎是确定性字符串/统计判断，**不包含语义大模型理解**。v2.4 起可用 `scripts/semantic_review.py` 补一层 LLM 语义评审：
+
+- `prepare`：根据统一报告挑选纯散文段落（剔除图注/表格/标题），生成含 rubric 与 `units` 的评审包 + 待填结果模板；
+- `apply`：校验评审结果（每项 5 个 1–5 整数分：`template_tone` / `specificity` / `evidence_support` / `logical_flow` / `author_voice`，`verdict` ∈ keep/polish/rewrite，`reason` 非空）并写入报告 `semantic_review` 块；
+- `call`：可选，调用任意 OpenAI 兼容 Chat Completions API 自动评审（API Key 读环境变量，需确认内容可外发）。
+
+`semantic_review` 字段：`reviewer`、`summary`、`averages`（五维均分）、`semantic_template_score`（`(template_tone 均分-1)/4×100`，0–100 主观模板腔分）、`semantic_verdict`（high/medium/low）、`verdict_counts`、`items`（逐段分数/verdict/reason/suggested_rewrite）、`global_findings`、`meta`（如被跳过的段）。**这是 LLM 主观判断，不是检测平台结果，不能作为学术不端认定依据。**
+
 ## 4. Word 修订稿与过程留痕产物
 
 - **`scripts/docx_redline.py`**：

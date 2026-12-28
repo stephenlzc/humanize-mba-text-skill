@@ -8,6 +8,12 @@ A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flag
 
 > **Scope**: this repo changes wording, not judgment. Topic selection, five-chapter structure, evidence chains, and recommendations belong to the sister project [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance). It does **not** promise to beat CNKI or any other commercial AIGC detector; `ai_score` is an internal rule-density heuristic, not an AIGC probability.
 
+## What Changed in v2.4
+
+- **LLM semantic review layer** (`scripts/semantic_review.py`): deterministic rules cannot read meaning. `prepare` selects top content-flagged prose paragraphs (skipping tables/captions/headings) into a review pack with a 5-dimension rubric (`template_tone`, `specificity`, `evidence_support`, `logical_flow`, `author_voice`, each 1–5) and verdict (keep/polish/rewrite). The host LLM fills the review JSON; `apply` validates and merges a `semantic_review` block + Markdown section into the report. Optional `call` subcommand uses any OpenAI-compatible Chat Completions API (`LLM_API_KEY` env).
+- `semantic_template_score` = `(template_tone avg - 1)/4 * 100` (0–100, subjective LLM rating — not a detector-platform score).
+- 8 semantic-review tests added (184 total).
+
 ## What Changed in v2.3
 
 - **Clarified the default deliverable contract**: when a user asks to "remove AI tone / rewrite / polish", the agent MUST deliver the rewritten full text (or a revised file / tracked-changes `.docx`) — a detection report or suggestion list alone is an incomplete task. The Python scripts are detectors only: `--apply` cleans mechanical spacing, it does not rewrite sentences. `SKILL.md` now states this explicitly (检测只是第一步，不是交付).
