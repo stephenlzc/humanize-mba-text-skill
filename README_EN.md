@@ -8,11 +8,22 @@ A detection and expression-rewriting toolkit for **Chinese MBA theses**. It flag
 
 > **Scope**: this repo changes wording, not judgment. Topic selection, five-chapter structure, evidence chains, and recommendations belong to the sister project [MBA-thesis-writing-guidance](https://github.com/stephenlzc/MBA-thesis-writing-guidance). It does **not** promise to beat CNKI or any other commercial AIGC detector; `ai_score` is an internal rule-density heuristic, not an AIGC probability.
 
+## What Changed in v2.5 — human-corpus calibration (TNR >= 80% at 95% CI)
+
+The old `ai_score` counted formatting rules such as mixed Chinese/ASCII spacing as AI traces, which produced false positives on human-written theses. v2.5 **calibrates the score on high-quality human PDFs**:
+
+- **Corpus & quality filter**: 31 extracted thesis texts in `human-writing-paper/.extracted/` (local, gitignored). Only high-quality extraction is used as the human template: `weird_ratio <= 0.005`, `cjk_space_per1000 <= 30`, and 25,000–120,000 body chars. **21 included; 10 excluded** for OCR garbage, pervasive spacing, or duplicated extraction.
+- **Cleaning**: strip TOC, repeated running headers, page numbers and references; rejoin PDF line breaks; build a prose-only subset without headings/captions/numeric table blocks.
+- **Scoring**: `ai_score` counts **non-formatting** rules only (expression/language/structure/evidence/rhythm/chain). Formatting categories (14, including `mixed_spacing` and `stat_symbol_spacing`) move to `format_score`. `ai_score_all_rules` preserves the legacy all-rule score for comparison. New thresholds: **high >= 25, medium >= 15, low < 15**.
+- **Results on the 21 high-quality human theses**: scores range **3.4–13.5** (mean 7.34, SD 2.82); 21/21 below 25 → **TNR 100%, Wilson 95% CI 84.54%–100%**. With the same texts, the legacy all-rule score at the 70 threshold flagged **5/21** as high → **TNR 76.19%** (Wilson 95% CI 54.91%–89.37%).
+- Public eval samples: all 6 template samples >= 25 (min 26.7); synthetic natural samples max 22.1 < 25, mean 4.95 < 15; separation 63.07.
+- **Reproduce**: `python3 evals/human_corpus_calibration.py` writes `evals/human_corpus_calibration.json` (only file names/quality metrics/scores — no thesis text). **Limitation**: this is a small local calibration (n=21) and the calibration set doubles as the evaluation set (no held-out split); it does not guarantee generalization to other disciplines, years, or writing styles. `ai_score` is still a local heuristic, not a CNKI/Weipu AIGC probability.
+
 ## What Changed in v2.4
 
 - **LLM semantic review layer** (`scripts/semantic_review.py`): deterministic rules cannot read meaning. `prepare` selects top content-flagged prose paragraphs (skipping tables/captions/headings) into a review pack with a 5-dimension rubric (`template_tone`, `specificity`, `evidence_support`, `logical_flow`, `author_voice`, each 1–5) and verdict (keep/polish/rewrite). The host LLM fills the review JSON; `apply` validates and merges a `semantic_review` block + Markdown section into the report. Optional `call` subcommand uses any OpenAI-compatible Chat Completions API (`LLM_API_KEY` env).
 - `semantic_template_score` = `(template_tone avg - 1)/4 * 100` (0–100, subjective LLM rating — not a detector-platform score).
-- 8 semantic-review tests added (184 total).
+- 8 semantic-review tests added (184 total at v2.4; 193 total at v2.5).
 
 ## What Changed in v2.3
 
@@ -110,8 +121,8 @@ python3 scripts/revision_log.py --original before.txt --revised after.txt \
 - `scripts/` — `detect_ai_patterns.py` (core), `multi_detector.py` and `feedback_generator.py` (compat layers), `fact_guard.py`, `revision_log.py`, `ai_disclosure.py`, `docx_redline.py`, `vendor/docx_trackdiff/`
 - `references/ai-disclosure-templates.toml` — disclosure templates (override with `--templates`)
 - `docs/usage-and-schema.md` — unified JSON schema, scoring notes, and safety boundaries (Chinese)
-- `evals/` — public false-positive and fidelity evaluation cases (`run_evals.py`)
-- `tests/` — public unit and integration tests (private corpus/calibration scripts and their tests are gitignored and never shipped)
+- `evals/` — public false-positive and fidelity evaluation cases (`run_evals.py`), plus the human-corpus calibration script and aggregate JSON
+- `tests/` — public unit and integration tests (private corpus tests are gitignored and never shipped; the public human-corpus calibration script and aggregate JSON are shipped)
 
 ## Tests, Evals & CI
 

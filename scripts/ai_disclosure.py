@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 
 DEFAULT_TEMPLATES_PATH = Path(__file__).resolve().parent.parent / "references" / "ai-disclosure-templates.toml"
 DEFAULT_TOOL_NAME = "humanize-mba-text"
-DEFAULT_TOOL_VERSION = "2.4.0"
+DEFAULT_TOOL_VERSION = "2.5.0"
 DEFAULT_DEVELOPER = "stephenlzc (Big Stephen)"
 DEFAULT_REPO = "https://github.com/stephenlzc/humanize-mba-text-skill"
 

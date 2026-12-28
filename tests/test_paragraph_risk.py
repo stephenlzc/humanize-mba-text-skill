@@ -27,8 +27,8 @@ class ParagraphRiskTest(unittest.TestCase):
         self.det = AIPatternDetector()
         self.report = self.det.generate_report(TEXT)
 
-    def test_schema_version_is_2_1(self):
-        self.assertEqual(self.report["schema_version"], "2.1")
+    def test_schema_version_is_2_2(self):
+        self.assertEqual(self.report["schema_version"], "2.2")
 
     def test_paragraph_risk_structure_and_spans(self):
         pr = self.report["paragraph_risk"]
@@ -50,9 +50,11 @@ class ParagraphRiskTest(unittest.TestCase):
         self.assertEqual(pr[2]["density_score"], 0.0)
         self.assertEqual(pr[2]["issue_count"], 0)
 
-    def test_counts_match_regex_matches_only(self):
+    def test_counts_match_expression_regex_matches_only(self):
+        # v2.5: paragraph_risk is built from expression (non-formatting) regex matches only.
         regex_ids = set(self.det.patterns.keys())
-        regex_count = sum(1 for m in self.report["matches"] if m["pattern_type"] in regex_ids)
+        expr_ids = regex_ids - set(self.det.formatting_ids)
+        regex_count = sum(1 for m in self.report["matches"] if m["pattern_type"] in expr_ids)
         self.assertEqual(sum(p["issue_count"] for p in self.report["paragraph_risk"]), regex_count)
 
     def test_summary_consistent(self):

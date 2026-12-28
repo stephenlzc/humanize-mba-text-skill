@@ -32,7 +32,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from scripts.rule_loader import load_rules  # noqa: E402
+from scripts.rule_loader import load_rule_index, load_rules  # noqa: E402
 from scripts.analyzers import (  # noqa: E402
     build_modify_plan,
     run_prose_analyzers,
@@ -43,12 +43,20 @@ from scripts.analyzers._types import AnalyzerIssue  # noqa: E402
 from scripts.analyzers.cv_report import render_markdown as render_cv_report  # noqa: E402
 
 
-SCHEMA_VERSION = "2.1"
+SCHEMA_VERSION = "2.2"
 PROSE_ANALYZER_LABEL = "结构统计"
 CHAIN_ANALYZER_LABEL = "语义链统计"
 
 _SEVERITY_WEIGHT = {"high": 3, "medium": 2, "low": 1}
 _SEVERITY_RANK = {"high": 0, "medium": 1, "low": 2}
+
+# v2.5 calibrated "AI expression trace" thresholds.
+# Calibrated on 21 high-quality human-written MBA theses from the local
+# human-writing-paper corpus (TNR 100%, Wilson 95% CI 84.5%-100%).
+# Formatting categories (mixed_spacing etc.) are excluded from ai_score and
+# reported separately in summary.format_score.
+AI_SCORE_HIGH_THRESHOLD = 25.0
+AI_SCORE_MEDIUM_THRESHOLD = 15.0
 
 
 @dataclass
@@ -198,6 +206,12 @@ class AIPatternDetector:
 
     def __init__(self, rule_path=None):
         self.rules = load_rules(rule_path)
+        # Which category ids belong to the "formatting" rule group (separate from AI expression).
+        self.formatting_ids: set[str] = set()
+        _rule_index = load_rule_index(rule_path)
+        for _rf in _rule_index.get("rule_files", []):
+            if _rf.get("id") == "formatting":
+                self.formatting_ids.update(_rf.get("category_ids", []))
         self.patterns = self._load_patterns_from_rules(self.rules)
         self.chapter_patterns = self._load_chapter_patterns(self.rules)
         metrics = self.rules.get("metrics", {})
@@ -405,7 +419,14 @@ class AIPatternDetector:
         }
 
         metrics = asdict(self.calculate_metrics(text))
-        ai_score = self._calculate_ai_score(matches, len(text))
+        formatting_ids = getattr(self, "formatting_ids", set())
+        expression_matches = [m for m in matches if m.pattern_type not in formatting_ids]
+        formatting_matches = [m for m in matches if m.pattern_type in formatting_ids]
+        # v2.5 calibrated scoring: ai_score counts expression/structure/evidence/rhythm
+        # traces only; formatting (spaces etc.) is reported separately in format_score.
+        ai_score = self._calculate_ai_score(expression_matches, len(text))
+        format_score = self._calculate_ai_score(formatting_matches, len(text))
+        ai_score_all_rules = self._calculate_ai_score(matches, len(text))
 
         # modify_plan covers BOTH regex matches and analyzer issues, so an empty
         # modify_plan truly means "no remaining issues detected".
@@ -442,14 +463,18 @@ class AIPatternDetector:
         if prose_report.metrics.get("uniform_paragraphs") is not None:
             cv_report_markdown = render_cv_report(prose_report.metrics, include_footer=False)
 
-        risk_level = "high" if ai_score >= 70 else "medium" if ai_score >= 40 else "low"
+        risk_level = (
+            "high" if ai_score >= AI_SCORE_HIGH_THRESHOLD
+            else "medium" if ai_score >= AI_SCORE_MEDIUM_THRESHOLD
+            else "low"
+        )
         starts = _line_starts(text)
-        paragraph_risk = _build_paragraph_risk(text, matches, set(self.patterns.keys()), starts)
+        paragraph_risk = _build_paragraph_risk(text, expression_matches, set(self.patterns.keys()), starts)
         paragraph_risk_summary = {
             "total_paragraphs": len(paragraph_risk),
             "flagged_paragraphs": sum(1 for p in paragraph_risk if p["density_score"] > 0),
             "highest_score": max((p["density_score"] for p in paragraph_risk), default=0.0),
-            "note": "本地规则密度定位，不是知网等平台的按段判定；送检报告标红的段落请优先复核。",
+            "note": "本地非格式类规则密度定位（不含空格等格式类），不是知网等平台的按段判定；送检报告标红的段落请优先复核。",
         }
         return {
             "schema_version": SCHEMA_VERSION,
@@ -460,8 +485,12 @@ class AIPatternDetector:
                 "low_severity": severity_counts.get("low", 0),
                 "detected_chapter": chapter_names.get(chapter_type, "一般文本"),
                 "ai_score": ai_score,
+                "format_score": format_score,
+                "ai_score_all_rules": ai_score_all_rules,
+                "expression_issue_count": len(expression_matches),
+                "format_issue_count": len(formatting_matches),
                 "risk_level": risk_level,
-                "score_note": "ai_score 为规则命中密度启发式分数（0-100），不等同于知网等系统的 AIGC 概率。",
+                "score_note": "ai_score 为非格式类（内容/语言/结构/证据/节奏）规则命中密度分（0-100），排版格式类单独计入 format_score；阈值 25/15 由 21 篇高质量人类 MBA 论文校准（TNR 100%，Wilson 95% CI 84.5–100%）。不是知网等系统的 AIGC 概率。",
             },
             "metrics": {
                 **metrics,
@@ -496,12 +525,14 @@ def format_markdown_report(report: Dict) -> str:
     metrics = report.get("metrics", {})
     md = f"""# AI 写作特征检测报告
 
-> 说明：`ai_score` 是规则命中密度的启发式分数（0–100），不是知网等检测系统的 AIGC 概率；请结合 `high_risk_annotations` 与改写质量判断。
+> 说明：`ai_score` 是**非格式类** AI 表达痕迹的规则密度分（0–100），排版格式类（空格等）单独计入 `format_score`；二者都不是知网等检测系统的 AIGC 概率。风险分级阈值由人类语料校准（high≥25 / medium≥15）；请结合 `high_risk_annotations` 与改写质量判断。
 
 ## 摘要
 
 - **检测文本类型**: {summary["detected_chapter"]}
-- **AI 特征分数**: {summary["ai_score"]}/100（风险等级: {summary.get("risk_level", "low")}）
+- **AI 表达痕迹分**: {summary["ai_score"]}/100（风险等级: {summary.get("risk_level", "low")}）
+- **格式规范分**: {summary.get("format_score", "N/A")}/100（空格等格式类，与 AI 痕迹分开看）
+- **全规则合计（旧口径对照）**: {summary.get("ai_score_all_rules", "N/A")}/100
 - **发现问题总数**: {summary["total_issues"]}
   - 严重: {summary["high_severity"]}
   - 中等: {summary["medium_severity"]}
@@ -628,8 +659,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.verbose or (args.output and fmt == "markdown"):
         s = report["summary"]
         print(
-            f"AI 特征分数: {s['ai_score']}/100 | 问题: {s['total_issues']} "
-            f"(严重 {s['high_severity']} / 中等 {s['medium_severity']} / 轻微 {s['low_severity']})",
+            f"AI 表达痕迹分: {s['ai_score']}/100 ({s.get('risk_level')}) | 格式分: {s.get('format_score', 'N/A')} | "
+            f"问题: {s['total_issues']} (严重 {s['high_severity']} / 中等 {s['medium_severity']} / 轻微 {s['low_severity']})",
             file=sys.stderr if fmt == "json" and not args.output else sys.stdout,
         )
     return 0

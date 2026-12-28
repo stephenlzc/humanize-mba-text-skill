@@ -10,6 +10,25 @@
 
 ---
 
+## v2.5 新增：用高质量人类论文校准 AI 表达分（真阴性率 ≥ 80%，95% CI）
+
+旧版 `ai_score` 把「中英/数字之间不留空格」这类格式规则也算了进去，在一批人工撰写的学位论文上会把格式问题误当成 AI 痕迹。v2.5 改为**用高质量人类 PDF 的提取文本做阴性校准**：
+
+- **语料与质量筛选**：`human-writing-paper/.extracted/` 共 31 篇学位论文提取文本；按透明标准只把**高质量提取文本**当作人类模板——`weird_ratio ≤ 0.005`（OCR 乱码/异常字符少）、`cjk_space_per1000 ≤ 30`（清洗后汉字间空格率低）、正文 `25,000–120,000` 字符——**21 篇入选，10 篇（乱码、空格贯穿全文、重复抽取）排除**。
+- **清洗**：逐篇去目录、重复页眉、独立页码、参考文献；合并 PDF 断行；另生成剔除标题/图注/数字表格块的纯散文子集复核。
+- **评分口径**：`ai_score` 只统计**非格式类**规则（表达/语言/结构/证据/节奏/语义链）；格式类（`mixed_spacing`、`stat_symbol_spacing` 等 14 类）单独计入 `format_score`；`ai_score_all_rules` 保留旧全规则口径供对照。新阈值 **high ≥ 25，medium ≥ 15，low < 15**。
+- **校准结果（21 篇高质量人类论文）**：
+  - 表达分范围 **3.4–13.5**，均值 **7.34**，SD **2.82**，21/21 全部 `< 25` → **真阴性率（TNR）100%**，**Wilson 95% CI 84.54%–100%**（下限 ≥ 80%）。
+  - 同批语料用旧口径（全规则分 ≥ 70 视为高风险）时，21 篇里有 **5 篇假阳性**，**TNR 仅 76.19%**（Wilson 95% CI 54.91%–89.37%）。
+  - 公开评测集模板段 6/6 ≥ 25（最低 26.7），自然合成段最高 22.1 < 25（均值 4.95 < 15），分离度 63.07。
+- **复现与证据**：`python3 evals/human_corpus_calibration.py` → `evals/human_corpus_calibration.json`（只含文件名/质量指标/分数，**不含正文**；语料目录被 `.gitignore` 排除，不随仓库提交）。
+- **诚实局限**：这是**小样本本地校准**，且校准集同时是评估集（无独立 holdout，n=21）；结论只说明阈值在这批人类语料上的表现，不等于对其他学科、年份或写作风格的泛化保证。`ai_score` 仍是本地启发式，不是知网/维普的 AIGC 概率。
+
+```bash
+python3 evals/human_corpus_calibration.py        # 本地有 human-writing-paper/ 时复现校准结果
+python3 evals/run_evals.py                       # 公开评测门禁（分离度 + 保真）
+```
+
 ## v2.4 新增：语义评审（LLM 层）
 
 规则引擎擅长定位模板词、句长/结构规律和跨段模式，但**读不懂语义**——判断不了「这段到底空不空泛、因果是否成立、证据够不够支撑结论」。v2.4 增加 `scripts/semantic_review.py`：
@@ -39,13 +58,13 @@ python3 scripts/semantic_review.py apply --report report.json --review semantic_
 ## 特性一览
 
 - **统一检测引擎**（`scripts/detect_ai_patterns.py`）：67 类 TOML 正则规则（253 条正则）+ 5 个散文结构分析器（段落级句长 CV、段长 CV、段首末模板、结构均一性、章节章法）+ 10 个跨段模板/链式统计 + 按句聚合的 `high_risk_annotations` + **段落级规则密度排行 `paragraph_risk`**（v2.1）。一次扫描，一处出结果。
-- **一致的评分与计划**：TOML 的 `weight` 真正参与打分；`modify_plan` 覆盖全部正则与分析器问题（`modify_plan` 清空即没有剩余命中）。
+- **一致的评分与计划**：TOML 的 `weight` 真正参与打分；`modify_plan` 覆盖全部正则与分析器问题（`modify_plan` 清空即没有剩余命中）。v2.5 起 `ai_score` 只统计非格式类规则、按 21 篇高质量人类论文校准（阈值 25/15），格式类单列 `format_score`。
 - **事实锚点保真门**（`scripts/fact_guard.py`）：改写前后比对百分比、金额、年份、样本量、文献标号 `[12]`、作者-年份引用、图表编号与关键否定结论（如「未通过」被改成「通过」）；区分硬锚点与「三个方面」这类软计数，减少误报。
 - **安全格式自动修复**（`feedback_generator.py --apply`）：白名单机制只清理多余空白，不执行外部 JSON 传来的任意正则，绝不覆盖原稿。v2.2 起覆盖中英数字混排、方括号引用、图表编号、全角括号边界，以及统计符号 `M = 3.263`→`M=3.263`、`p < 0.05`→`p<0.05`、`N = 120`→`N=120`（纯英文单词间空格保留）。
 - **Word 原生修订稿（深度集成 `docx-trackdiff`）**：本仓库直接内嵌了 [`docx-trackdiff`](https://github.com/stephenlzc/docx-trackdiff) v1.0.0 引擎（`scripts/vendor/docx_trackdiff/`，MIT 协议），生成真正的 `<w:ins>`/`<w:del>` 修订痕迹并自动开启 Word「修订模式」。每次生成后自动跑官方 **7 项机器自检**（接受全部修订=新稿、拒绝全部修订=原稿、图片字节无损等），未通过自动删文件报错。
 - **改写留痕与 AI 使用声明**：自动追加 `revision_log.jsonl`（时间、模型、用途、章节、SHA256、改动幅度、锚点校验结果），渲染 Markdown 留痕报告，并按学校常见要求生成《AI 工具使用声明》或简短脚注草稿（内置 4 套可自定义模板）。
 - **与姐妹项目分工清晰**：五章写作课、选题闸门、理论菜单不在本仓库重复维护，统一链接到 [`MBA-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)。
-- **测试与公开评测门禁**：184 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
+- **测试与公开评测门禁**：193 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
 
 ---
 
@@ -250,7 +269,7 @@ humanize-mba-text-skill/
 ├── FEATURE.md                       # 历史版本记录（v1.2–v1.4）
 ├── docs/
 │   ├── cnki-2026-aigc-updates.md    # 知网 2026 年 1 月 4.0 / 10 月 V4.5 升级时间线与来源
-│   ├── usage-and-schema.md          # v2.1 统一 JSON 契约、评分口径与安全边界
+│   ├── usage-and-schema.md          # v2.5 统一 JSON 契约、校准评分口径与安全边界
 │   ├── cv-report.md                 # 句长 CV 报告说明
 │   └── semantic-chain-analyzers.md  # 跨段链式分析器设计说明
 ├── references/
@@ -278,11 +297,13 @@ humanize-mba-text-skill/
 │   └── analyzers/                   # 散文统计、跨段统计、按句聚合与改写计划
 ├── evals/
 │   ├── cases.json                   # 公开评测样本（原创合成文本，不含知网版权段落）
-│   └── run_evals.py                 # 不误伤、分离度与保真回归评测门禁
+│   ├── run_evals.py                 # 不误伤、分离度与保真回归评测门禁
+│   ├── human_corpus_calibration.py  # 高质量人类论文校准脚本（读本地语料，只输出聚合 JSON）
+│   └── human_corpus_calibration.json # 校准结果：21/31 入选、TNR 100%、Wilson 95% CI 84.54–100%、不含正文
 └── tests/                           # 公开单元/集成/契约测试（私有语料测试除外）
 ```
 
-> 仓库不包含 `human-writing-paper/`（真实学位论文语料）、`AI_artifact_detection/` 及调用外部 LLM 生成样本的本地校准脚本；它们被 `.gitignore` 明确排除，从未进入公开仓库历史。
+> 仓库不包含 `human-writing-paper/`（真实学位论文语料）、`AI_artifact_detection/` 及调用外部 LLM 生成样本的脚本；语料目录被 `.gitignore` 明确排除，从未进入公开仓库历史。v2.5 起公开提交 `evals/human_corpus_calibration.py` 与**不含正文**的聚合校准 JSON。
 
 ---
 

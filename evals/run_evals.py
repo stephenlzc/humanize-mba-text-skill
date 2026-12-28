@@ -26,14 +26,23 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.detect_ai_patterns import AIPatternDetector  # noqa: E402
+from scripts.detect_ai_patterns import (  # noqa: E402
+    AI_SCORE_HIGH_THRESHOLD,
+    AI_SCORE_MEDIUM_THRESHOLD,
+    AIPatternDetector,
+)
 from scripts.fact_guard import compare_anchors  # noqa: E402
 from scripts.feedback_generator import FeedbackGenerator  # noqa: E402
 
 
-# 留有充分余量的阈值（当前实测：自然均值 ~6.5，模板均值 ~68）
-MAX_NATURAL_SAMPLE_SCORE = 40.0
-MAX_NATURAL_MEAN_SCORE = 15.0
+# 与 v2.5 人类语料校准后的 ai_score 阈值一致：
+# - 自然段单段不得进入 high（ai_score >= 25）；实测最高 22.1，落在 medium 带
+# - 自然段均值必须低于 medium 阈值（15）；实测均值 ~5.0
+# - 模板段单段必须 >= high 阈值（25）；实测最低 26.7
+# - 模板均值与自然均值分离度 >= 30
+MAX_NATURAL_SAMPLE_SCORE = AI_SCORE_HIGH_THRESHOLD
+MAX_NATURAL_MEAN_SCORE = AI_SCORE_MEDIUM_THRESHOLD
+MIN_TEMPLATE_SAMPLE_SCORE = AI_SCORE_HIGH_THRESHOLD
 MIN_MEAN_SEPARATION = 30.0
 
 
@@ -63,6 +72,11 @@ def run_evals(cases_path: Path | None = None) -> dict:
         "natural_mean_below_threshold",
         n_mean < MAX_NATURAL_MEAN_SCORE,
         f"natural mean={n_mean}, must be < {MAX_NATURAL_MEAN_SCORE}",
+    )
+    check(
+        "template_each_at_or_above_high_threshold",
+        all(s >= MIN_TEMPLATE_SAMPLE_SCORE for s in template_scores),
+        f"template scores={template_scores}, all must be >= {MIN_TEMPLATE_SAMPLE_SCORE}",
     )
     check(
         "template_vs_natural_separation",

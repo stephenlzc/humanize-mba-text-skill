@@ -32,6 +32,8 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from scripts.detect_ai_patterns import (  # noqa: E402
+    AI_SCORE_HIGH_THRESHOLD,
+    AI_SCORE_MEDIUM_THRESHOLD,
     CHAIN_ANALYZER_LABEL,
     PROSE_ANALYZER_LABEL,
     AIPatternDetector,
@@ -125,7 +127,9 @@ class RuleBasedDetector:
     def detect(self, text: str) -> DetectionResult:
         ms = self._detector.detect_regex_matches(text)
         issues = [_match_to_issue(m) for m in ms]
-        score = self._detector._calculate_ai_score(ms, len(text))
+        # v2.5: score only expression/structure matches; formatting goes to format_score.
+        expression_ms = [m for m in ms if m.pattern_type not in self._detector.formatting_ids]
+        score = self._detector._calculate_ai_score(expression_ms, len(text))
         suggestions = list(dict.fromkeys(m.suggestion for m in ms if m.suggestion))
         return DetectionResult(
             method=DetectionMethod.RULE_BASED,
@@ -241,7 +245,7 @@ class FusionEngine:
 def generate_modification_plan(fusion_result: FusionResult, text: str) -> Dict:
     ratio = float(fusion_result.final_probability)
     score_100 = round(ratio * 100.0, 1)
-    if score_100 >= 70:
+    if score_100 >= AI_SCORE_HIGH_THRESHOLD:
         risk_level, strategy, est = "high", "深度改写 - 重构论证表达与证据锚点", "2-3小时"
         steps = [
             "1. 优先处理 high_risk_annotations 中的高风险句子",
@@ -249,7 +253,7 @@ def generate_modification_plan(fusion_result: FusionResult, text: str) -> Dict:
             "3. 为笼统判断补充已有的真实数据与来源（不得编造新数据）",
             "4. 改写后运行 fact_guard 校验所有数字、引用与图表编号未丢失",
         ]
-    elif score_100 >= 40:
+    elif score_100 >= AI_SCORE_MEDIUM_THRESHOLD:
         risk_level, strategy, est = "medium", "中度修改 - 针对性优化", "1-2小时"
         steps = [
             "1. 处理 modify_plan 中排序靠前的规则与结构问题",

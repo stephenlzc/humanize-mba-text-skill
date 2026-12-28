@@ -134,8 +134,9 @@ python3 scripts/ai_disclosure.py --template declaration_page --log revision_log.
 
 ## 检测结果怎么读
 
-- `summary.ai_score`：**0–100 启发式规则密度分**（综合 severity 与 TOML `weight` 按百字归一），越高说明命中模板规则越密集；它**不是 AI 生成概率**。风险参考线：`≥70` 优先重写表达结构，`40–69` 针对性优化，`<40` 只做细节润色。
-- `paragraph_risk[]`（v2.1 新增，schema 2.1）：**段落级规则密度排行**（仅 TOML 正则命中，按 `max(段字数,100)` 归一，带 `density_score` / `density_level` / `top_rules` / `line_start..line_end` / `preview`），`paragraph_risk_summary` 给总量与最高分。**它是本地定位参考，不是知网按段判定**；请配合官方送检报告里真正标红的段落看，Markdown 报告里有 Top 10 表。
+- `summary.ai_score`：**0–100 表达痕迹分**（v2.5 起口径）。只统计**非格式类**规则（表达/语言/结构/证据/节奏/语义链），综合 severity 与 TOML `weight` 按百字归一；它**不是 AI 生成概率**。阈值由 `human-writing-paper/` 里 21 篇高质量人工撰写 MBA 论文校准（真阴性 21/21，TNR 100%，Wilson 95% CI 84.5%–100%）：`≥25` high，优先重写表达结构；`15–24.9` medium，针对性优化；`<15` low，只做细节润色。校准集=评估集、n=21，属小样本本地校准，不代表对其他学科/语料的泛化保证。
+- `summary.format_score`：**格式规范分**（中英/数字间空格、统计符号空格等 formatting 组规则），单列展示，**不计入 `ai_score`**；`summary.ai_score_all_rules` 保留旧口径（全部规则合计）供对照。纯格式问题多不会再把 AI 表达分推高。
+- `paragraph_risk[]`（v2.1 新增，schema 2.2）：**段落级规则密度排行**（仅非格式类 TOML 正则命中，按 `max(段字数,100)` 归一，带 `density_score` / `density_level` / `top_rules` / `line_start..line_end` / `preview`），`paragraph_risk_summary` 给总量与最高分。**它是本地定位参考，不是知网按段判定**；请配合官方送检报告里真正标红的段落看，Markdown 报告里有 Top 10 表。
 - `high_risk_annotations[]`：按句聚合的高风险句子，附该句触发的规则、短语替换建议与真实改写对。**改写时优先逐句消费它**，只改打标句，别全文推倒重写。
 - `modify_plan[]`：按严重度排序的改写计划，覆盖正则与结构/链问题，含 `rewrite_template` / `recommended_replacements` / `before_after_example`。
 - `matches[]`：每条带真实 `line_number` 与 `char_start/char_end`。

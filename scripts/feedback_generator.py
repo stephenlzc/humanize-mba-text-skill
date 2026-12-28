@@ -33,6 +33,10 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from scripts.rule_loader import iter_regex_categories  # noqa: E402
 from scripts.fact_guard import compare_anchors  # noqa: E402
+from scripts.detect_ai_patterns import (  # noqa: E402
+    AI_SCORE_HIGH_THRESHOLD,
+    AI_SCORE_MEDIUM_THRESHOLD,
+)
 
 
 @dataclass
@@ -69,7 +73,11 @@ _RISK_LABEL = {"high": "🔴 高风险", "medium": "🟡 中风险", "low": "�
 
 
 def _risk_from_score(score_100: float) -> str:
-    return "high" if score_100 >= 70 else "medium" if score_100 >= 40 else "low"
+    return (
+        "high" if score_100 >= AI_SCORE_HIGH_THRESHOLD
+        else "medium" if score_100 >= AI_SCORE_MEDIUM_THRESHOLD
+        else "low"
+    )
 
 
 def _score_from_items(items: List[Dict], text_length: int) -> float:
@@ -224,7 +232,11 @@ class FeedbackGenerator:
 
     @staticmethod
     def _estimate_time(ai_score: float) -> str:
-        return "2-3小时" if ai_score >= 70 else "1-2小时" if ai_score >= 40 else "30分钟以内"
+        return (
+            "2-3小时" if ai_score >= AI_SCORE_HIGH_THRESHOLD
+            else "1-2小时" if ai_score >= AI_SCORE_MEDIUM_THRESHOLD
+            else "30分钟以内"
+        )
 
     def generate_feedback(self, detection_result: Dict, text: str) -> Dict:
         items, ai_score, modify_plan, estimated_time = self._normalize_input(detection_result, text)
