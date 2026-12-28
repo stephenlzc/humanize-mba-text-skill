@@ -35,9 +35,9 @@ from scripts.fact_guard import compare_anchors  # noqa: E402
 from scripts.feedback_generator import FeedbackGenerator  # noqa: E402
 
 
-# 与 v2.5 人类语料校准后的 ai_score 阈值一致：
-# - 自然段单段不得进入 high（ai_score >= 25）；实测最高 22.1，落在 medium 带
-# - 自然段均值必须低于 medium 阈值（15）；实测均值 ~5.0
+# v2.6 阴性校准后 ai_score 阈值保持 25/15：
+# - 自然段单段不得进入 high（ai_score >= 25）；实测最高 11.1
+# - 自然段均值必须低于 medium 阈值（15）；实测均值 2.75
 # - 模板段单段必须 >= high 阈值（25）；实测最低 26.7
 # - 模板均值与自然均值分离度 >= 30
 MAX_NATURAL_SAMPLE_SCORE = AI_SCORE_HIGH_THRESHOLD

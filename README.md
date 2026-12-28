@@ -10,24 +10,45 @@
 
 ---
 
-## v2.5 新增：用高质量人类论文校准 AI 表达分（真阴性率 ≥ 80%，95% CI）
+## v2.6 新增：阴性单侧重标定（21 参考 / 100 调参 / 42 锁定验证）
 
-旧版 `ai_score` 把「中英/数字之间不留空格」这类格式规则也算了进去，在一批人工撰写的学位论文上会把格式问题误当成 AI 痕迹。v2.5 改为**用高质量人类 PDF 的提取文本做阴性校准**：
+没有真实阳性（AI 生成）标注可用，所以 v2.6 **不训练黑盒分类器，也不把合成样本当真实阳性**。保留 v2.5 的「格式分独立」与阈值 **high ≥ 25 / medium ≥ 15**，只根据 100 篇高质量人类 MBA 论文的误报归因做权重校准；另有 21 篇原始参考集与 42 篇锁定验证集。
 
-- **语料与质量筛选**：`human-writing-paper/.extracted/` 共 31 篇学位论文提取文本；按透明标准只把**高质量提取文本**当作人类模板——`weird_ratio ≤ 0.005`（OCR 乱码/异常字符少）、`cjk_space_per1000 ≤ 30`（清洗后汉字间空格率低）、正文 `25,000–120,000` 字符——**21 篇入选，10 篇（乱码、空格贯穿全文、重复抽取）排除**。
-- **清洗**：逐篇去目录、重复页眉、独立页码、参考文献；合并 PDF 断行；另生成剔除标题/图注/数字表格块的纯散文子集复核。
-- **评分口径**：`ai_score` 只统计**非格式类**规则（表达/语言/结构/证据/节奏/语义链）；格式类（`mixed_spacing`、`stat_symbol_spacing` 等 14 类）单独计入 `format_score`；`ai_score_all_rules` 保留旧全规则口径供对照。新阈值 **high ≥ 25，medium ≥ 15，low < 15**。
-- **校准结果（21 篇高质量人类论文）**：
-  - 表达分范围 **3.4–13.5**，均值 **7.34**，SD **2.82**，21/21 全部 `< 25` → **真阴性率（TNR）100%**，**Wilson 95% CI 84.54%–100%**（下限 ≥ 80%）。
-  - 同批语料用旧口径（全规则分 ≥ 70 视为高风险）时，21 篇里有 **5 篇假阳性**，**TNR 仅 76.19%**（Wilson 95% CI 54.91%–89.37%）。
-  - 公开评测集模板段 6/6 ≥ 25（最低 26.7），自然合成段最高 22.1 < 25（均值 4.95 < 15），分离度 63.07。
-- **复现与证据**：`python3 evals/human_corpus_calibration.py` → `evals/human_corpus_calibration.json`（只含文件名/质量指标/分数，**不含正文**；语料目录被 `.gitignore` 排除，不随仓库提交）。
-- **诚实局限**：这是**小样本本地校准**，且校准集同时是评估集（无独立 holdout，n=21）；结论只说明阈值在这批人类语料上的表现，不等于对其他学科、年份或写作风格的泛化保证。`ai_score` 仍是本地启发式，不是知网/维普的 AIGC 概率。
+- **数据划分**：21 篇原始参考集固定参考；100 篇调参集（32 校）与 42 篇验证集（15 校）按学校整组切分、按两个来源批次分层，seed=20261228；调参/验证学校完全不重叠。划分固定在 `evals/human_corpus_split_v26.json`。
+- **权重调整**（只降不升，阈值不变）：
+
+  | 规则/分析器 | v2.5 权重 | v2.6 权重 |
+  |---|---:|---:|
+  | `synonym_loop` | 0.55 | 0.14 |
+  | `empty_solution_verbs` | 0.75 | 0.38 |
+  | `fake_precision_decimal` | 0.55 | 0.11 |
+  | `unsupported_quantification` | 0.90 | 0.45 |
+  | `exaggerated_emphasis` | 0.80 | 0.48 |
+  | `uniform_sentence_rhythm` | 0.55 | 0.39 |
+  | `promotional_language` | 0.60 | 0.42 |
+  | `uniform_sentence_length`（结构分析器） | 1.00 | 0.40 |
+
+  这些规则在 100 篇人类调参论文中分别命中 57%–100% 的论文；例如 `fake_precision_decimal` 把 AHP 判断矩阵里的小数也计为「伪精确」，`synonym_loop` 把正常的「公司/企业」重复当作换词循环。其余规则权重不变。
+- **结果（同一套阈值，不改分界）**：
+
+  | 集合 | n | 调参前均值/最高 | v2.6 均值/最高 | TNR（<25） |
+  |---|---:|---:|---:|---:|
+  | 原始参考集 | 21 | 7.34 / 13.5 | **3.82 / 6.0** | 21/21（Wilson 84.54–100%） |
+  | 调参集 | 100 | 6.58 / 20.8 | **3.69 / 6.2** | 100/100 |
+  | 锁定验证集 | 42 | 6.38 / 13.2 | **3.55 / 5.9** | **42/42 = 100%**（Wilson **91.62–100%**） |
+
+  三组人类论文在 v2.6 下全部低于 medium 阈值 15。同时公开合成的模板样本仍为 6/6 ≥ 25（最低 26.7），自然合成段最高 11.1（均值 2.75）——合成样本只用于敏感性压力检查，不是真实阳性。
+- **复现**：`python3 evals/negative_only_calibration.py` → `evals/human_corpus_calibration_v26.json`（只输出聚合分数、权重、调参集规则表与验证结果，不含正文；本地语料在 `.gitignore` 中）。
+- **局限**：没有真实 AI 阳性，只能说明**人类误报余量**变大，不能估计真实 AI 检出率；验证集只有 42 篇、均为 2018 年 MBA/EMBA，跨年代/学科泛化仍未验证。`ai_score` 仍是本地规则启发式，不是知网/维普的 AIGC 概率。
 
 ```bash
-python3 evals/human_corpus_calibration.py        # 本地有 human-writing-paper/ 时复现校准结果
-python3 evals/run_evals.py                       # 公开评测门禁（分离度 + 保真）
+python3 evals/negative_only_calibration.py   # 21 参考 + 100 调参 + 42 锁定验证（v2.6）
+python3 evals/run_evals.py                   # 公开评测门禁（分离度 + 保真）
 ```
+
+## v2.5 基础：格式分分离（历史）
+
+v2.5 首次把 `formatting` 组（`mixed_spacing`、`stat_symbol_spacing` 等 14 类）从 `ai_score` 拆出，单独计入 `format_score`，并用最初的 21 篇高质量人类论文确定阈值 25/15。v2.5 发布时的原始数字见 tag `v2.5.0`；v2.6 在此基础上重新标定了上表权重，阈值保持不变。
 
 ## v2.4 新增：语义评审（LLM 层）
 
@@ -58,13 +79,13 @@ python3 scripts/semantic_review.py apply --report report.json --review semantic_
 ## 特性一览
 
 - **统一检测引擎**（`scripts/detect_ai_patterns.py`）：67 类 TOML 正则规则（253 条正则）+ 5 个散文结构分析器（段落级句长 CV、段长 CV、段首末模板、结构均一性、章节章法）+ 10 个跨段模板/链式统计 + 按句聚合的 `high_risk_annotations` + **段落级规则密度排行 `paragraph_risk`**（v2.1）。一次扫描，一处出结果。
-- **一致的评分与计划**：TOML 的 `weight` 真正参与打分；`modify_plan` 覆盖全部正则与分析器问题（`modify_plan` 清空即没有剩余命中）。v2.5 起 `ai_score` 只统计非格式类规则、按 21 篇高质量人类论文校准（阈值 25/15），格式类单列 `format_score`。
+- **一致的评分与计划**：TOML 的 `weight` 真正参与打分；`modify_plan` 覆盖全部正则与分析器问题（`modify_plan` 清空即没有剩余命中）。v2.6 起 `ai_score` 只统计非格式类规则、按 100 篇人类调参论文与 42 篇锁定验证集做阴性权重校准（阈值保持 25/15），格式类单列 `format_score`。
 - **事实锚点保真门**（`scripts/fact_guard.py`）：改写前后比对百分比、金额、年份、样本量、文献标号 `[12]`、作者-年份引用、图表编号与关键否定结论（如「未通过」被改成「通过」）；区分硬锚点与「三个方面」这类软计数，减少误报。
 - **安全格式自动修复**（`feedback_generator.py --apply`）：白名单机制只清理多余空白，不执行外部 JSON 传来的任意正则，绝不覆盖原稿。v2.2 起覆盖中英数字混排、方括号引用、图表编号、全角括号边界，以及统计符号 `M = 3.263`→`M=3.263`、`p < 0.05`→`p<0.05`、`N = 120`→`N=120`（纯英文单词间空格保留）。
 - **Word 原生修订稿（深度集成 `docx-trackdiff`）**：本仓库直接内嵌了 [`docx-trackdiff`](https://github.com/stephenlzc/docx-trackdiff) v1.0.0 引擎（`scripts/vendor/docx_trackdiff/`，MIT 协议），生成真正的 `<w:ins>`/`<w:del>` 修订痕迹并自动开启 Word「修订模式」。每次生成后自动跑官方 **7 项机器自检**（接受全部修订=新稿、拒绝全部修订=原稿、图片字节无损等），未通过自动删文件报错。
 - **改写留痕与 AI 使用声明**：自动追加 `revision_log.jsonl`（时间、模型、用途、章节、SHA256、改动幅度、锚点校验结果），渲染 Markdown 留痕报告，并按学校常见要求生成《AI 工具使用声明》或简短脚注草稿（内置 4 套可自定义模板）。
 - **与姐妹项目分工清晰**：五章写作课、选题闸门、理论菜单不在本仓库重复维护，统一链接到 [`MBA-thesis-writing-guidance`](https://github.com/stephenlzc/MBA-thesis-writing-guidance)。
-- **测试与公开评测门禁**：193 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
+- **测试与公开评测门禁**：199 项单元/集成测试 + 独立评测门禁 `evals/run_evals.py`（不误伤自然写作、模板分离度、保真回归），在 GitHub Actions Python 3.11 / 3.13 上运行。
 
 ---
 
@@ -269,7 +290,7 @@ humanize-mba-text-skill/
 ├── FEATURE.md                       # 历史版本记录（v1.2–v1.4）
 ├── docs/
 │   ├── cnki-2026-aigc-updates.md    # 知网 2026 年 1 月 4.0 / 10 月 V4.5 升级时间线与来源
-│   ├── usage-and-schema.md          # v2.5 统一 JSON 契约、校准评分口径与安全边界
+│   ├── usage-and-schema.md          # v2.6 统一 JSON 契约、阴性校准评分口径与安全边界
 │   ├── cv-report.md                 # 句长 CV 报告说明
 │   └── semantic-chain-analyzers.md  # 跨段链式分析器设计说明
 ├── references/
@@ -299,11 +320,14 @@ humanize-mba-text-skill/
 │   ├── cases.json                   # 公开评测样本（原创合成文本，不含知网版权段落）
 │   ├── run_evals.py                 # 不误伤、分离度与保真回归评测门禁
 │   ├── human_corpus_calibration.py  # 高质量人类论文校准脚本（读本地语料，只输出聚合 JSON）
-│   └── human_corpus_calibration.json # 校准结果：21/31 入选、TNR 100%、Wilson 95% CI 84.54–100%、不含正文
+│   ├── human_corpus_calibration.json # 原始 21 篇参考集复核（v2.6 权重下）
+│   ├── human_corpus_split_v26.json   # v2.6 冻结划分：21 参考 / 100 调参 / 42 验证
+│   ├── negative_only_calibration.py  # v2.6 阴性单侧校准脚本
+│   └── human_corpus_calibration_v26.json # v2.6 权重变更、规则归因与锁定验证结果
 └── tests/                           # 公开单元/集成/契约测试（私有语料测试除外）
 ```
 
-> 仓库不包含 `human-writing-paper/`（真实学位论文语料）、`AI_artifact_detection/` 及调用外部 LLM 生成样本的脚本；语料目录被 `.gitignore` 明确排除，从未进入公开仓库历史。v2.5 起公开提交 `evals/human_corpus_calibration.py` 与**不含正文**的聚合校准 JSON。
+> 仓库不包含 `human-writing-paper/`（真实学位论文语料）、`AI_artifact_detection/` 及调用外部 LLM 生成样本的脚本；语料目录被 `.gitignore` 明确排除，从未进入公开仓库历史。v2.5 起公开提交人类语料校准脚本与**不含正文**的聚合校准 JSON；v2.6 新增冻结划分与阴性单侧校准证据。
 
 ---
 

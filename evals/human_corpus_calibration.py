@@ -17,7 +17,7 @@ JSON，不写入任何正文片段。
    - cjk_space_per1000 <= 30（清洗后正文里汉字与汉字之间夹空格的比例）
    - 25000 <= body_chars <= 120000（排除明显残缺或重复抽取的文本）
 3. 用统一检测器分别计算每篇论文清洗后正文的：
-   - ai_score：v2.5 校准口径（非格式类表达/结构/语义链规则密度分）
+   - ai_score：当前权重口径（v2.6 起为阴性校准权重；非格式类表达/结构/语义链规则密度分）
    - ai_score_all_rules：旧口径（包含格式类，用于对比旧方法的真阴性率）
 4. 统计新口径下人类论文被判为「非高风险」的真阴性率与 Wilson 95% 置信区间，
    并对比旧口径（全规则分 >= 70 视为高风险阳性）。
@@ -52,7 +52,7 @@ from scripts.detect_ai_patterns import (  # noqa: E402
 DEFAULT_CORPUS = ROOT / "human-writing-paper" / ".extracted"
 DEFAULT_OUT = Path(__file__).resolve().with_name("human_corpus_calibration.json")
 DEFAULT_CASES = Path(__file__).resolve().with_name("cases.json")
-TOOL_VERSION = "2.5.0"
+TOOL_VERSION = "2.6.0"
 
 # 质量筛选标准（在 README / docs 中同步说明）。
 QUALITY_FILTER = {

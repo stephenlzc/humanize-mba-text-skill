@@ -57,6 +57,15 @@ _SEVERITY_RANK = {"high": 0, "medium": 1, "low": 2}
 # reported separately in summary.format_score.
 AI_SCORE_HIGH_THRESHOLD = 25.0
 AI_SCORE_MEDIUM_THRESHOLD = 15.0
+AI_SCORE_CALIBRATION_VERSION = "2.6.0"
+
+# v2.6 negative-only calibration: analyzer matches normally carry weight 1.0.
+# uniform_sentence_length fired on 97/100 human tuning theses and contributed
+# ~5.6% of their score; its weight is down-weighted to leave false-positive headroom.
+# Regex-category weights are stored in the TOML rule files themselves.
+ANALYZER_WEIGHT_OVERRIDES = {
+    "uniform_sentence_length": 0.4,
+}
 
 
 @dataclass
@@ -352,7 +361,7 @@ class AIPatternDetector:
                         context=issue.evidence[:100],
                         char_start=pos,
                         char_end=min(len(text), pos + len(issue.evidence)),
-                        weight=1.0,
+                        weight=ANALYZER_WEIGHT_OVERRIDES.get(issue.analyzer_id, 1.0),
                     )
                 )
         return matches
@@ -490,7 +499,8 @@ class AIPatternDetector:
                 "expression_issue_count": len(expression_matches),
                 "format_issue_count": len(formatting_matches),
                 "risk_level": risk_level,
-                "score_note": "ai_score 为非格式类（内容/语言/结构/证据/节奏）规则命中密度分（0-100），排版格式类单独计入 format_score；阈值 25/15 由 21 篇高质量人类 MBA 论文校准（TNR 100%，Wilson 95% CI 84.5–100%）。不是知网等系统的 AIGC 概率。",
+                "calibration_version": AI_SCORE_CALIBRATION_VERSION,
+                "score_note": "ai_score 为非格式类（内容/语言/结构/证据/节奏）规则命中密度分（0-100），排版格式类单独计入 format_score；阈值 25/15 保持 v2.5 原值。v2.6 用 100 篇高质量人类 MBA 论文做阴性单侧调参（另有 21 篇原始参考集、42 篇锁定验证集：TNR 100%，Wilson 95% CI 91.62–100%），不是知网等系统的 AIGC 概率。",
             },
             "metrics": {
                 **metrics,
@@ -525,7 +535,7 @@ def format_markdown_report(report: Dict) -> str:
     metrics = report.get("metrics", {})
     md = f"""# AI 写作特征检测报告
 
-> 说明：`ai_score` 是**非格式类** AI 表达痕迹的规则密度分（0–100），排版格式类（空格等）单独计入 `format_score`；二者都不是知网等检测系统的 AIGC 概率。风险分级阈值由人类语料校准（high≥25 / medium≥15）；请结合 `high_risk_annotations` 与改写质量判断。
+> 说明：`ai_score` 是**非格式类** AI 表达痕迹的规则密度分（0–100），排版格式类（空格等）单独计入 `format_score`；二者都不是知网等检测系统的 AIGC 概率。v2.6 用 100 篇高质量人类 MBA 论文做阴性单侧权重校准，阈值保持 high≥25 / medium≥15；42 篇锁定验证集 TNR 100%（Wilson 95% CI 91.62–100%），21 篇原始参考集单独报告。
 
 ## 摘要
 

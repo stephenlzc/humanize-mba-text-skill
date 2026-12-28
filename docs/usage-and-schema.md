@@ -1,4 +1,4 @@
-# v2.5 使用契约与统一 JSON 说明
+# v2.6 使用契约与统一 JSON 说明
 
 本文档说明 v2.0 统一后的命令行契约、JSON 字段结构与评分口径。所有命令均经过 `tests/test_unified_pipeline.py` 与 GitHub Actions 实测。
 
@@ -23,7 +23,7 @@ v2.0 后：
 | 字段 | 说明 |
 | --- | --- |
 | `schema_version` | `"2.2"`（v2.5 起；v2.1 为 `"2.1"`，v2.0 为 `"2.0"`） |
-| `summary` | `total_issues` / `high_severity` / `medium_severity` / `low_severity` / `detected_chapter` / `ai_score`（0–100 非格式类表达痕迹分）/ `format_score`（排版格式类分，单独计算）/ `ai_score_all_rules`（旧口径全规则分，供对照）/ `expression_issue_count` / `format_issue_count` / `risk_level`（`high` ≥25、`medium` 15–24.9、`low` <15，由 21 篇高质量人类论文校准）/ `score_note` |
+| `summary` | `total_issues` / `high_severity` / `medium_severity` / `low_severity` / `detected_chapter` / `ai_score`（0–100 非格式类表达痕迹分）/ `format_score`（排版格式类分，单独计算）/ `ai_score_all_rules`（全部规则含格式类合计，供对照）/ `expression_issue_count` / `format_issue_count` / `risk_level`（`high` ≥25、`medium` 15–24.9、`low` <15，阈值沿用 v2.5）/ `calibration_version`（v2.6 起为 `"2.6.0"`）/ `score_note` |
 | `metrics` | `connector_density`、`sentence_length_std`、`sentence_cv`、`paragraph_cv` 及散文/语义链各项计数 |
 | `matches` | 全部问题命中列表，每项含 `pattern_name`、`pattern_type`、`line_number`、`content`、`suggestion`、`severity`、`context`、`char_start`、`char_end`、`weight` |
 | `high_risk_annotations` | 按句聚合的高风险标注（v1.4 起）：一句一行，附触发规则、短语替换建议与示例改写对，供 LLM 直接逐句消费 |
@@ -37,14 +37,15 @@ v2.0 后：
 
 `multi_detector.py -f json` 的输出是**超集信封**：除 `fusion_result` 与 `modification_plan`（兼容旧读取方）外，同时包含顶层的 `matches`、`summary`、`modify_plan`，因此可以直接传给 `feedback_generator.py`。`--plan` 写出的也是这份完整信封，不再是不兼容的孤立片段。
 
-### 分数口径（v2.5 校准版）
+### 分数口径（v2.6 阴性校准版）
 
-`ai_score` 是**非格式类**规则命中的**表达痕迹分**：`Σ(severity_base × category_weight)` 按每百字归一化后截断到 0–100，其中 `severity_base` 为 `high=3 / medium=2 / low=1`，`category_weight` 来自 TOML 类别里的 `weight`。
+`ai_score` 是**非格式类**规则命中的**表达痕迹分**：`Σ(severity_base × category_weight)` 按每百字归一化后截断到 0–100，其中 `severity_base` 为 `high=3 / medium=2 / low=1`，`category_weight` 来自 TOML 类别里的 `weight`（v2.6 亦含 1 个结构分析器权重覆盖：`uniform_sentence_length` 为 0.4）。
 
-- **格式类分离**：`formatting` 规则组（14 类，含 `mixed_spacing`、`stat_symbol_spacing`、`hyphen_chain`、`title_colon_vertical_list` 等）不计入 `ai_score`，单独计算为 `summary.format_score`；`summary.ai_score_all_rules` 保留旧口径（全部规则合计）供对照。
-- **人类语料校准**：在 `human-writing-paper/.extracted/` 的 31 篇人工撰写学位论文提取文本中，按 `weird_ratio ≤ 0.005`、`cjk_space_per1000 ≤ 30`、正文 25,000–120,000 字符筛出 **21 篇高质量文本**（排除 10 篇 OCR 乱码/空格污染/异常抽取），清洗后计算 `ai_score`：范围 **3.4–13.5**，均值 **7.34**，SD **2.82**。据此取 **high ≥ 25、medium ≥ 15、low < 15**，21/21 低于 high → **TNR 100%，Wilson 95% CI 84.54%–100%**。同批语料用旧全规则口径（≥70 视为高风险）时 TNR 仅 **76.19%**（5/21 假阳性）。
-- **复现**：`python3 evals/human_corpus_calibration.py`（读本地语料，输出 `evals/human_corpus_calibration.json`，不写入正文）。
-- **局限**：校准集=评估集、n=21、无独立 holdout；结论只说明阈值在这批语料上的表现，不代表对其他学科/年份/写作风格的泛化保证。
+- **格式类分离（v2.5 起）**：`formatting` 规则组（14 类，含 `mixed_spacing`、`stat_symbol_spacing`、`hyphen_chain`、`title_colon_vertical_list` 等）不计入 `ai_score`，单独计算为 `summary.format_score`；`summary.ai_score_all_rules` 为全部规则（含格式类）合计，供对照。
+- **v2.6 阴性单侧重标定（21 参考 / 100 调参 / 42 锁定验证）**：没有真实 AI 阳性样本，不训练黑盒分类器。按学校整组划分（seed=20261228，调参 32 校、验证 15 校，学校不重叠），用 100 篇高质量人类 MBA 论文做逐规则误报归因并下调 8 个高误报项权重：`synonym_loop` 0.55→0.14、`empty_solution_verbs` 0.75→0.38、`fake_precision_decimal` 0.55→0.11、`unsupported_quantification` 0.90→0.45、`exaggerated_emphasis` 0.80→0.48、`uniform_sentence_rhythm` 0.55→0.39、`promotional_language` 0.60→0.42、`uniform_sentence_length` 1.00→0.40。阈值仍为 **high ≥ 25 / medium ≥ 15 / low < 15**。
+- **结果**：原始参考集 21 篇均值 7.34→3.82、最高 13.5→6.0；调参集 100 篇均值 6.58→3.69、最高 20.8→6.2；锁定验证集 42 篇均值 6.38→3.55、最高 13.2→5.9。三组人类论文全部低于 medium 阈值 15；验证集 **42/42 = 100%** 低于 high 阈值，**Wilson 95% CI 91.62%–100%**；原始参考集 21/21（Wilson 84.54%–100%）。公开合成压力样本 6/6 模板 ≥ 25（最低 26.7），自然合成段最高 11.1（均值 2.75）。
+- **复现**：`python3 evals/negative_only_calibration.py` 输出 `evals/human_corpus_calibration_v26.json`；划分在 `evals/human_corpus_split_v26.json`；`python3 evals/human_corpus_calibration.py` 复核原始 21 篇参考集（当前权重下）。
+- **局限**：没有真实阳性标注，只能验证人类误报余量，无法估计真实 AI 检出率；验证集仅 42 篇、均为 2018 年 MBA/EMBA 论文，跨年代/学科泛化未验证。合成样本只作敏感性压力检查，不代表真实阳性分布。
 
 `ai_score` **不是**知网、维普或任何第三方平台的 AIGC 概率，也不承诺任何送检分数。兼容层中的 `final_probability = ai_score / 100`、`humanization_score = 1 - final_probability` 仅是同源数值换算，二者之和恒为 1。
 
@@ -78,4 +79,4 @@ v2.0 后：
 
 - 正则与规则窗口分析器擅长定位「显性套话、连接词密度、三段式重复、缺来源断言」；名为 `semantic_chain` 的模块本质上仍是跨段规则共现与字面重合度统计，不等于大模型的语义理解。
 - 更深层的「这句因果是否成立、这段文献综述有没有真正的对话」，应由宿主大模型按 `references/rewrite-guide.md` 与姐妹项目的判断标准进行评审，脚本负责提供定位与事实校验，不替代判断。v2.4 起的 `scripts/semantic_review.py` 为这类语义判断提供评审包与结果合并。
-- **校准局限**：阈值来自 21 篇本地高质量人类 MBA 论文，且校准集同时用作评估集（无独立 holdout）。其他语料上的真阴性率可能不同；`ai_score` 不是官方检测平台的 AIGC 概率。
+- **校准局限**：v2.6 的权重用 100 篇调参论文（按学校分组）校准、42 篇学校不重叠的验证集验收；没有真实 AI 阳性样本，不能估计真实检出率。样本均为 2018 年 MBA/EMBA，其他年份/学科可能不同；`ai_score` 不是官方检测平台的 AIGC 概率。

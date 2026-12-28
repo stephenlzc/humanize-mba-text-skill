@@ -1,0 +1,1477 @@
+{
+  "schema_version": "1.0",
+  "tool_version": "2.6.0",
+  "method": "school-grouped split, stratified by source batch; deterministic RNG seed; no detector scores used",
+  "seed": 20261228,
+  "counts": {
+    "reference": 21,
+    "tuning": 100,
+    "validation": 42,
+    "high_quality_total": 142,
+    "total_with_reference": 163
+  },
+  "reference": {
+    "source": "evals/human_corpus_calibration.json (v2.5 calibration set)",
+    "files": [
+      "A公司客户忠诚度提升策略研究_汪海军",
+      "A公司绩效考核方案研究_孟祥艳",
+      "A公司软件开发质量管理优化研究_马杰",
+      "H公司员工激励机制优化研究_张彦",
+      "L公司敏捷开发项目管理绩效评价研究_傅云霞",
+      "Z集团基于财务共享服务模式下全面预算管理研究_王思宇",
+      "“新零售”背景下休闲食品零售业转型发展研究_王少华",
+      "上海R公司人才梯队建设研究_陈思瑜",
+      "全面财务风险管理研究_李胜",
+      "基于AHP-模糊综合评价法的D公司成本控制研究_丁文娟",
+      "基于KPI的J公司绩效考核体系设计研究_邵金刚",
+      "基于SICAS模型的蒙牛乳业直播营销策略研究_张春云",
+      "大数据时代ZG银行客户关系管理策略研究_熊志刚",
+      "平衡计分卡在H公司绩效管理体系中的应用研究_王一凡",
+      "新媒体背景下W品牌网络直播营销策略研究_张莉",
+      "日生公司水族箱业务竞争战略研究_王胜利",
+      "浙江省农村电商发展现状、模式和策略研究_郑坚",
+      "网红直播带货对消费者购买行为影响研究_杨希",
+      "蔚来新能源汽车营销策略研究_方珊",
+      "资管新规下的私人银行营销策略优化研究_蔡骏",
+      "青岛澳柯玛冰柜营销策略优化研究_张丹丹"
+    ]
+  },
+  "tuning": [
+    {
+      "file": "CS公司智慧航运战略构建及其影响研究_陈伟民.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "CS公司智慧航运战略构建及其影响研究",
+      "author": "陈伟民",
+      "sha256": "1e7b693e223a490e5379b6295b89b0df643184d2c69175b71bfa0211cb4b1985",
+      "ai_score": 5.4
+    },
+    {
+      "file": "DB公司发展战略研究_苏思方.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "DB公司发展战略研究",
+      "author": "苏思方",
+      "sha256": "661208e1b4519a850a3ff49abafd9d73be4919ba7a86382b528d843f46842a85",
+      "ai_score": 3.0
+    },
+    {
+      "file": "HK公司上海分公司发展战略研究_陈之怡.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "HK公司上海分公司发展战略研究",
+      "author": "陈之怡",
+      "sha256": "384e79f58529878e6388427c2197bed8d14588b8c2e7d11617c3108044da2733",
+      "ai_score": 4.4
+    },
+    {
+      "file": "伍德公司发展战略分析_吕洁.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "伍德公司发展战略分析",
+      "author": "吕洁",
+      "sha256": "9cc01d56161245ac66f91a7cf34d985658a14349469b7b2b2f02d4e3f06d1f75",
+      "ai_score": 6.7
+    },
+    {
+      "file": "市场和监管压力下的石化企业发展战略研究——以C石化公司为案例_许家宁.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "市场和监管压力下的石化企业发展战略研究——以C石化公司为案例",
+      "author": "许家宁",
+      "sha256": "d11befdbc95345ae1f72bc675c93f346892babc1646a5a4f87e3d3f3912c286e",
+      "ai_score": 3.8
+    },
+    {
+      "file": "日本服装企业战略转型的双案例比较研究_MASUKO HIROSHI.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "日本服装企业战略转型的双案例比较研究",
+      "author": "MASUKO HIROSHI",
+      "sha256": "6b51ddac8d6ce0eb9cb58fdd7607d1a8a159150c71003cbe3bce691afd46c12d",
+      "ai_score": 3.7
+    },
+    {
+      "file": "民营集成电路设计企业S公司的战略实施研究_马颖.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "民营集成电路设计企业S公司的战略实施研究",
+      "author": "马颖",
+      "sha256": "fc13f2536527f3a7747aaa96fc9c32c4f4ac255ac38744df8cb37102154e89ae",
+      "ai_score": 3.1
+    },
+    {
+      "file": "码斯体育科技公司发展战略研究_高强.pdf",
+      "school": "上海交通大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "码斯体育科技公司发展战略研究",
+      "author": "高强",
+      "sha256": "b6c2c10b1cb9be594454fc5935d8aa47904a5cc9b31d0d8b0115f436e46e8da2",
+      "ai_score": 6.1
+    },
+    {
+      "file": "A市政府绩效管理研究_冯学申.pdf",
+      "school": "中原工学院",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "A市政府绩效管理研究",
+      "author": "冯学申",
+      "sha256": "f2eb7c5e9ee907a07be2be8a777739ce4188b76018a45f71d26f41dcfbd2db5b",
+      "ai_score": 9.3
+    },
+    {
+      "file": "目标管理在特高压输电线路工程项目上的应用研究_杨群翔.pdf",
+      "school": "中原工学院",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "目标管理在特高压输电线路工程项目上的应用研究",
+      "author": "杨群翔",
+      "sha256": "35940470f0b211bac8c7c14185daba27aa887fa271169941023ab42ec1b58bbf",
+      "ai_score": 2.7
+    },
+    {
+      "file": "A企业薪酬管理问题及对策研究_张春燕.pdf",
+      "school": "中国石油大学(华东)",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "A企业薪酬管理问题及对策研究",
+      "author": "张春燕",
+      "sha256": "10494b6b918fff86fe61d0c067338017a213ebac554bd50615a540a39629357c",
+      "ai_score": 6.5
+    },
+    {
+      "file": "基于双因素理论A企业员工激励问题研究_陆国斌.pdf",
+      "school": "中国石油大学(华东)",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "基于双因素理论A企业员工激励问题研究",
+      "author": "陆国斌",
+      "sha256": "b9190da74b1a11203fc746bc338d2fc83d556f3390f6977c84815cb93f7d7c28",
+      "ai_score": 5.9
+    },
+    {
+      "file": "AF集团生态农业发展战略优化研究_高丽.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "AF集团生态农业发展战略优化研究",
+      "author": "高丽",
+      "sha256": "735f9494082e58ae68832efa50782c4ad99cc77240393d264de8860683cf8efc",
+      "ai_score": 6.6
+    },
+    {
+      "file": "GY保险公司的国际化战略研究——以与巴基斯坦开展国际化战略合作为例_甘华.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "GY保险公司的国际化战略研究——以与巴基斯坦开展国际化战略合作为例",
+      "author": "甘华",
+      "sha256": "3ed4460ea49b17781f2280b0662d61fe8d49d4eb240eeacd69b7d64b05e669bf",
+      "ai_score": 6.9
+    },
+    {
+      "file": "HT公司发展战略研究_程广峰.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "HT公司发展战略研究",
+      "author": "程广峰",
+      "sha256": "84300a4fa9c207c534113ded9732241b1c34b4fbf7a2448eb16093bb6310b7e8",
+      "ai_score": 5.4
+    },
+    {
+      "file": "HZ科技（中国）有限公司发展战略研究_肖慧敏.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "HZ科技（中国）有限公司发展战略研究",
+      "author": "肖慧敏",
+      "sha256": "28673a4cd1678e3940b058cca2c4150989dc5dc0fc0c8d435c7bca3b1d0e31fa",
+      "ai_score": 6.9
+    },
+    {
+      "file": "J公司营销人员绩效考核体系优化设计_徐丛丛.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "J公司营销人员绩效考核体系优化设计",
+      "author": "徐丛丛",
+      "sha256": "82b5b976fcf572e4d9f83b76c96a2992961b12623dfcd3bdaa209701126e351d",
+      "ai_score": 5.8
+    },
+    {
+      "file": "KD高新技术企业绩效管理研究_张秀东.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "KD高新技术企业绩效管理研究",
+      "author": "张秀东",
+      "sha256": "8126b831c96c148ca8bd746428ecf4338ef0ae3cd5964aa45b828504be58ea70",
+      "ai_score": 6.8
+    },
+    {
+      "file": "SPM公司研发人员绩效管理方案的优化研究_宋林洁.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "SPM公司研发人员绩效管理方案的优化研究",
+      "author": "宋林洁",
+      "sha256": "da14480c75f6d497af467797119e8296eb2238a739f6f261f3c5ea6330dd0c9d",
+      "ai_score": 7.5
+    },
+    {
+      "file": "S天然气公司发展战略研究_王亮.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "S天然气公司发展战略研究",
+      "author": "王亮",
+      "sha256": "1d94479ca6de974ba6990f8e7811162517f85172f250b210df91a534337a5e27",
+      "ai_score": 6.6
+    },
+    {
+      "file": "Y市建设投资集团战略管控体系研究_许钤.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "Y市建设投资集团战略管控体系研究",
+      "author": "许钤",
+      "sha256": "be636ab1407e4607aeb6e1a07c59e5742c7f66bb087751404f184edb1ce62d89",
+      "ai_score": 6.7
+    },
+    {
+      "file": "供给侧改革背景下F地产公司战略升级研究_唐建华.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "供给侧改革背景下F地产公司战略升级研究",
+      "author": "唐建华",
+      "sha256": "c4452b2b457db9f651084cee00b180372f9521f6fbcca9991b51d3fadc7b12a1",
+      "ai_score": 6.3
+    },
+    {
+      "file": "供给侧改革视角下公路工程施工_孟兵涛.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "供给侧改革视角下公路工程施工",
+      "author": "孟兵涛",
+      "sha256": "bded21b262ea86582a20913c36f23bbddd803ed2bd1fa14a5a6c9d62b1850743",
+      "ai_score": 8.5
+    },
+    {
+      "file": "山东有线电视企业转型发展战略研究_苏富奎.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "山东有线电视企业转型发展战略研究",
+      "author": "苏富奎",
+      "sha256": "32579551468c164f3e9cf00543e693ff196c78d395355249272e11f89812b44f",
+      "ai_score": 4.2
+    },
+    {
+      "file": "民营企业培训体系问题研究——以W公司为例_叶芊.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "民营企业培训体系问题研究——以W公司为例",
+      "author": "叶芊",
+      "sha256": "9bf878b4d8c0540143c4f4b76def7a7ed9031af938752f0c7b4b193176572fcd",
+      "ai_score": 7.7
+    },
+    {
+      "file": "海斯坦普公司绩效考核优化设计_王书朋.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "海斯坦普公司绩效考核优化设计",
+      "author": "王书朋",
+      "sha256": "ece96b40ea76e3b38c29dba307e7eaade454a74aa5092155d53c6e914c620d00",
+      "ai_score": 6.3
+    },
+    {
+      "file": "瑞年集团多元化发展战略研究_陈志昊.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "瑞年集团多元化发展战略研究",
+      "author": "陈志昊",
+      "sha256": "57429b7af9ab1eec70d8c1fdf208c1f682b1fd942f3c2c984ee029a2aa249ce5",
+      "ai_score": 6.1
+    },
+    {
+      "file": "转型期的青岛出版社发展战略研究_纪会.pdf",
+      "school": "云南师范大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "转型期的青岛出版社发展战略研究",
+      "author": "纪会",
+      "sha256": "026f3e945f759312c96b6994ca9cbddc762fa3d7a493fff367a0682d6959bb5a",
+      "ai_score": 9.5
+    },
+    {
+      "file": "杭州长运运输集团有限公司发展战略研究_钱硕硕.pdf",
+      "school": "兰州理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "杭州长运运输集团有限公司发展战略研究",
+      "author": "钱硕硕",
+      "sha256": "f3790e4ebea0c8546ddd21a08c2d39553fa1090a0ba617d16088777b027865ec",
+      "ai_score": 10.4
+    },
+    {
+      "file": "Y公司ACR产品市场营销策略研究_王睿.pdf",
+      "school": "北京理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "Y公司ACR产品市场营销策略研究",
+      "author": "王睿",
+      "sha256": "8bc2fd03de58aa6b4bd016367fc4afdb0c3918245b015f9ac27d6c1c49c40cfd",
+      "ai_score": 5.4
+    },
+    {
+      "file": "H物业公司发展战略研究_谢思源.pdf",
+      "school": "华侨大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "H物业公司发展战略研究",
+      "author": "谢思源",
+      "sha256": "c8579a9c79767d0b642d26ecf9f312d5df66921a26d9283231892f532997485c",
+      "ai_score": 9.2
+    },
+    {
+      "file": "厦门BS公司战略转型研究_陈荔荔.pdf",
+      "school": "华侨大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "厦门BS公司战略转型研究",
+      "author": "陈荔荔",
+      "sha256": "fbc06e493434d8f34faeb67eca8da350a8db73cada78ba5f5eec6ba36ff12a80",
+      "ai_score": 6.5
+    },
+    {
+      "file": "基于平衡计分卡的GG公司战略绩效评价体系建设研究_吴晶晶.pdf",
+      "school": "华侨大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "基于平衡计分卡的GG公司战略绩效评价体系建设研究",
+      "author": "吴晶晶",
+      "sha256": "4e7a100b23d6c96f7d6745f2d0337fe3be79e5d18465d28bd03d578efe7d63e9",
+      "ai_score": 8.4
+    },
+    {
+      "file": "泉州DH公司发展战略研究_詹良珍.pdf",
+      "school": "华侨大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "泉州DH公司发展战略研究",
+      "author": "詹良珍",
+      "sha256": "5f5ae124e7dea481351e33aa1b6c28989c659e8b6cef9f0afcaf8fdbd1019439",
+      "ai_score": 7.0
+    },
+    {
+      "file": "A航空公司维修部安全管理改进研究_侯林锋.pdf",
+      "school": "南京航空航天大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "A航空公司维修部安全管理改进研究",
+      "author": "侯林锋",
+      "sha256": "8a00a9ca39ad3ab0b8af06605cd7bcc3325b464f8c091b6ec14b605413bdfc1d",
+      "ai_score": 7.7
+    },
+    {
+      "file": "GW公司发展战略研究_石波.pdf",
+      "school": "南京航空航天大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "GW公司发展战略研究",
+      "author": "石波",
+      "sha256": "32d4c0948a13dbe6183a0654ecc74ef7ed922e0331193bf978659e4969568b4e",
+      "ai_score": 6.1
+    },
+    {
+      "file": "A瓷业有限公司发展战略研究_罗谭斌.pdf",
+      "school": "南华大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "A瓷业有限公司发展战略研究",
+      "author": "罗谭斌",
+      "sha256": "3a0524f51decac44685a74cf1931b3e7003c1173015c89cc15bd0ed5215c2a79",
+      "ai_score": 6.6
+    },
+    {
+      "file": "YF汽车运输汽车集团公司全面预算管理改进研究_傅承霁.pdf",
+      "school": "南华大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "YF汽车运输汽车集团公司全面预算管理改进研究",
+      "author": "傅承霁",
+      "sha256": "65fd3892f5ffd04f6afdc8c10b6872d41428ccad93ede9f9739e571be03c2708",
+      "ai_score": 10.2
+    },
+    {
+      "file": "链鑫集团发展战略研究_杨黎丽.pdf",
+      "school": "南华大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "链鑫集团发展战略研究",
+      "author": "杨黎丽",
+      "sha256": "653152746a974fda1efc04c145638a8dc9690a06f62f52c998155abaff1b1de9",
+      "ai_score": 6.0
+    },
+    {
+      "file": "JH通用航空公司发展战略研究_张英娜.pdf",
+      "school": "吉林大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "JH通用航空公司发展战略研究",
+      "author": "张英娜",
+      "sha256": "2c9814677a6ea4c0fb500c1e0a9438c9a009372bd51b4868bb448572f6fa5dc5",
+      "ai_score": 5.5
+    },
+    {
+      "file": "中石油华东设计院发展战略研究_郭庆伟.pdf",
+      "school": "吉林大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "中石油华东设计院发展战略研究",
+      "author": "郭庆伟",
+      "sha256": "93115ce9b4a2a8adbcde647e9241916e4297a6806b64d2af0b4cd7ef512f45a7",
+      "ai_score": 5.1
+    },
+    {
+      "file": "惠亚公司发展战略研究_肖旸.pdf",
+      "school": "吉林大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "惠亚公司发展战略研究",
+      "author": "肖旸",
+      "sha256": "35a560335e22459a54f484f498afb741fda113c3b2f465e60694d342b17e726f",
+      "ai_score": 6.8
+    },
+    {
+      "file": "AY公司竞争战略的研究_陆超哲.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "AY公司竞争战略的研究",
+      "author": "陆超哲",
+      "sha256": "dd727738100cf919d3b16cce08741133fadee317baad73cba15bc6c0a33378cd",
+      "ai_score": 6.3
+    },
+    {
+      "file": "GL集团基于胜任力的绩效管理改进案例研究_王进京.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "GL集团基于胜任力的绩效管理改进案例研究",
+      "author": "王进京",
+      "sha256": "7f57d233bca7db27da51052b34375587a50950954ac3c0c36d9d5b80b74b05ed",
+      "ai_score": 4.3
+    },
+    {
+      "file": "PCF公司竞争战略研究_朱天白.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "PCF公司竞争战略研究",
+      "author": "朱天白",
+      "sha256": "23f0a5b6fea06ed99d6d2ccd8034d16b6a47a3549bbbc2abd38a5cb5e6897eab",
+      "ai_score": 7.2
+    },
+    {
+      "file": "XH公司发展战略研究_张祎.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "XH公司发展战略研究",
+      "author": "张祎",
+      "sha256": "3a8f1c2c2121a95c1a033ce26c4ce26c3b32553ffd39d18f7e2a3f02b5d7fc95",
+      "ai_score": 6.9
+    },
+    {
+      "file": "YN送变电工程公司发展战略研究_杨金国.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "YN送变电工程公司发展战略研究",
+      "author": "杨金国",
+      "sha256": "7638b3de48e62d131823e23f86e0f604c1facfb5e9fbdb753f662f4688e56ddb",
+      "ai_score": 8.1
+    },
+    {
+      "file": "ZT涂料公司发展战略研究_何俊杰.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "ZT涂料公司发展战略研究",
+      "author": "何俊杰",
+      "sha256": "391a6c7b090217ca0d5bdddc431f6abe997746248943ef0bc13d68407e3d7d54",
+      "ai_score": 4.8
+    },
+    {
+      "file": "大连HH航运企业发展战略研究_房广东.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "大连HH航运企业发展战略研究",
+      "author": "房广东",
+      "sha256": "222b977cc835876f4a8f1e7e9fae78db2ee4cfb8937d3ad6fa88bf2015cd493e",
+      "ai_score": 7.8
+    },
+    {
+      "file": "大连市K房地产估价公司发展战略研究_张全.pdf",
+      "school": "大连理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "大连市K房地产估价公司发展战略研究",
+      "author": "张全",
+      "sha256": "fcb189c82bc2e231a4b1bb9956879f8074a88704f026200d1f1be78ade924f41",
+      "ai_score": 5.1
+    },
+    {
+      "file": "K会计师事务所员工绩效考核体系设计研究_李明景.pdf",
+      "school": "天津商业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "K会计师事务所员工绩效考核体系设计研究",
+      "author": "李明景",
+      "sha256": "eede327a6371a63b9a9b7f44a06f0c735ec350179e963507793a24b51fc839d6",
+      "ai_score": 4.5
+    },
+    {
+      "file": "TJ水务集团有限公司发展战略研究_单磊.pdf",
+      "school": "天津商业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "TJ水务集团有限公司发展战略研究",
+      "author": "单磊",
+      "sha256": "f149f734c9153bf461f5b684bf7b0e01a7f92dc6394a5bceb2780799975951f9",
+      "ai_score": 7.1
+    },
+    {
+      "file": "博思特公司发展战略规划与实施的研究_王俊芳.pdf",
+      "school": "天津大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "博思特公司发展战略规划与实施的研究",
+      "author": "王俊芳",
+      "sha256": "70d9b71814d99c9eeb03453992f6f99b451b40caca30c1a6b36c53769d608a73",
+      "ai_score": 4.5
+    },
+    {
+      "file": "制造业一线员工培训管理优化研究——以Z公司为例_李思杭.pdf",
+      "school": "对外经济贸易大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "制造业一线员工培训管理优化研究——以Z公司为例",
+      "author": "李思杭",
+      "sha256": "b2f7f3cf9fa43dbe14fc169606852fe6c7f9d361c0f4c9321a3a72628aecb058",
+      "ai_score": 7.3
+    },
+    {
+      "file": "北汽新能源汽车公司竞争战略研究_宋琳琳.pdf",
+      "school": "对外经济贸易大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "北汽新能源汽车公司竞争战略研究",
+      "author": "宋琳琳",
+      "sha256": "661d4c8c824b968882a56a553bf98f44a22663fb9e0eb1eebfc4bc3f6b9a4ada",
+      "ai_score": 6.1
+    },
+    {
+      "file": "建筑施工企业战略管理——以K建筑公司为例_夏楠.pdf",
+      "school": "对外经济贸易大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "建筑施工企业战略管理——以K建筑公司为例",
+      "author": "夏楠",
+      "sha256": "10e8febc4d9c95f100b64da23921389a9fb42ba24ee6789b9710623438db54bf",
+      "ai_score": 7.7
+    },
+    {
+      "file": "山东联通网络营销策略研究_田思尧.pdf",
+      "school": "山东师范大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "山东联通网络营销策略研究",
+      "author": "田思尧",
+      "sha256": "85a72135403cfb53e90bd405d1c8e165ace3ec9171b77aebfad6bd29f3754cff",
+      "ai_score": 5.9
+    },
+    {
+      "file": "魏集镇旅游发展策略研究_张雪.pdf",
+      "school": "山东师范大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "魏集镇旅游发展策略研究",
+      "author": "张雪",
+      "sha256": "f83112c8bd888209980921fcc2bdafcd1036732a3f0d2dd1d60723e8a0a90b26",
+      "ai_score": 3.2
+    },
+    {
+      "file": "XT公司电池产品开发战略研究_周起鹏.pdf",
+      "school": "广东财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "XT公司电池产品开发战略研究",
+      "author": "周起鹏",
+      "sha256": "30c6e9c8d207dde01c37bc33779718947d112cce50475a8415d4930d8a3fe792",
+      "ai_score": 5.9
+    },
+    {
+      "file": "Y寿险公司发展战略研究_姚本利.pdf",
+      "school": "广东财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "Y寿险公司发展战略研究",
+      "author": "姚本利",
+      "sha256": "658bdf43a50b95c4dca2575c083fdb93021bca9e9d4ad945d4866471e7e56d39",
+      "ai_score": 10.0
+    },
+    {
+      "file": "基于胜任力模型的MH公司核心员工招聘体系优化_李鲜.pdf",
+      "school": "成都理工大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "基于胜任力模型的MH公司核心员工招聘体系优化",
+      "author": "李鲜",
+      "sha256": "f4a0822f837a814c488980cf1c3fe1c19811c9d56203f4ecf1921a7fd041d70a",
+      "ai_score": 6.1
+    },
+    {
+      "file": "平衡计分卡在J银行A分行绩效评价中的应用研究_张磊.pdf",
+      "school": "成都理工大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "平衡计分卡在J银行A分行绩效评价中的应用研究",
+      "author": "张磊",
+      "sha256": "ea720b2bc9c202be579039a86c759e5ac67b760f6a51e5b6af66e6c8649ff2df",
+      "ai_score": 9.2
+    },
+    {
+      "file": "伊泰集团多元化经营战略研究_梁宇飞.pdf",
+      "school": "昆明理工大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "伊泰集团多元化经营战略研究",
+      "author": "梁宇飞",
+      "sha256": "f22dd231f2d02da83f25b068a5ccf645ee6b5252c6531b980f3c74e6476f0328",
+      "ai_score": 8.5
+    },
+    {
+      "file": "建筑工业化背景下R企业发展策略研究_邢政.pdf",
+      "school": "昆明理工大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "建筑工业化背景下R企业发展策略研究",
+      "author": "邢政",
+      "sha256": "c07900e9d07c53ea038949e545d4818b03e1d678a181a22a57ca95760a1b5ce6",
+      "ai_score": 6.8
+    },
+    {
+      "file": "F公司发展战略研究_金师.pdf",
+      "school": "桂林电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "F公司发展战略研究",
+      "author": "金师",
+      "sha256": "c04bf5d2642db514f08205ac71433d1374104ca7a32e9f14b1f4302e85692405",
+      "ai_score": 5.2
+    },
+    {
+      "file": "H电动汽车公司发展战略研究_曹波.pdf",
+      "school": "桂林电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "H电动汽车公司发展战略研究",
+      "author": "曹波",
+      "sha256": "c5aec45d7e52a59e3d956d5c3e8d2f600cf488910a92151b173ace13d419806f",
+      "ai_score": 6.2
+    },
+    {
+      "file": "中科TH公司发展战略研究_杨帆.pdf",
+      "school": "桂林电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "中科TH公司发展战略研究",
+      "author": "杨帆",
+      "sha256": "0005c65971fce9e165bf53d5eeed0296ab88d5abb1ad92df17ebf1e4def79542",
+      "ai_score": 4.9
+    },
+    {
+      "file": "江西兴旺房地产开发有限公司品牌营销现状及对策研究_叶德洪.pdf",
+      "school": "江西师范大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "江西兴旺房地产开发有限公司品牌营销现状及对策研究",
+      "author": "叶德洪",
+      "sha256": "07a05db3f7adef101e60fb09ebac16a2bd65bbd3cfcacac18cab4c60ee952f90",
+      "ai_score": 5.8
+    },
+    {
+      "file": "汽车销售中的体验营销策略研究——以路虎汽车为例_欧阳世文.pdf",
+      "school": "江西师范大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "汽车销售中的体验营销策略研究——以路虎汽车为例",
+      "author": "欧阳世文",
+      "sha256": "5d0830c3a36453b35ea6a5eeaf13da821d479ce0ebc521b01c9f713d4cafb182",
+      "ai_score": 3.3
+    },
+    {
+      "file": "N市建筑科研院薪酬体系优化研究_常媛媛.pdf",
+      "school": "江西财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "N市建筑科研院薪酬体系优化研究",
+      "author": "常媛媛",
+      "sha256": "c8acc236053176a7bb0cb963e9320a614353ea6e57922699a710ad28f2d97ad5",
+      "ai_score": 5.9
+    },
+    {
+      "file": "学院行政管理人员绩效考核体系研究——以HT学院为例_张艳青.pdf",
+      "school": "江西财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "学院行政管理人员绩效考核体系研究——以HT学院为例",
+      "author": "张艳青",
+      "sha256": "771c91bd1dff1af3fa74aadbe0b45486997e10c0e6882970e3e220c1fbb8177f",
+      "ai_score": 6.1
+    },
+    {
+      "file": "江西慧联置业有限责任公司发展战略研究_李柯.pdf",
+      "school": "江西财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "江西慧联置业有限责任公司发展战略研究",
+      "author": "李柯",
+      "sha256": "ad1d014dee79c4ec8cec01c2a87c0ed49bab401d61f5211b41bd33bae34a17b9",
+      "ai_score": 7.8
+    },
+    {
+      "file": "峰峰矿区供电公司绩效考评体系研究_吴飞.pdf",
+      "school": "河北工程大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "峰峰矿区供电公司绩效考评体系研究",
+      "author": "吴飞",
+      "sha256": "e94ffd4372e88bdd92c0fadaed3220b3e5bd7da36c6d9c9d60373561a96c050b",
+      "ai_score": 7.0
+    },
+    {
+      "file": "精准扶贫形势下W农行服务“三农”实施策略研究_杜世瑛.pdf",
+      "school": "河北工程大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "精准扶贫形势下W农行服务“三农”实施策略研究",
+      "author": "杜世瑛",
+      "sha256": "2b16364fc39a4bf1de27e15cc7028e5cf973218eafdad93081585675792c8f18",
+      "ai_score": 4.9
+    },
+    {
+      "file": "邯郸市中小房地产企业投资战略优化研究——以D房地产企业为例_赵爽.pdf",
+      "school": "河北工程大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "邯郸市中小房地产企业投资战略优化研究——以D房地产企业为例",
+      "author": "赵爽",
+      "sha256": "63a9efa5f6a40494f8ec7ad3d6524409238085a60b433060edc1eec70fac9fe5",
+      "ai_score": 6.5
+    },
+    {
+      "file": "大有期货有限公司发展战略研究_黄聃.pdf",
+      "school": "湖南大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "大有期货有限公司发展战略研究",
+      "author": "黄聃",
+      "sha256": "5c35f50edbdeb7f06ca634df7a98457fe1110cf77d603725d47f72d6e0f56644",
+      "ai_score": 8.7
+    },
+    {
+      "file": "梦洁家纺股份有限公司发展战略研究_张造.pdf",
+      "school": "湖南大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "梦洁家纺股份有限公司发展战略研究",
+      "author": "张造",
+      "sha256": "ec958561f1c5c03e96580c9a404d599689ff6b3c4dea8491eb6216fbc73f5474",
+      "ai_score": 7.8
+    },
+    {
+      "file": "ZS公司铁矿石业务竞争战略选择研究_张杰.pdf",
+      "school": "燕山大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "ZS公司铁矿石业务竞争战略选择研究",
+      "author": "张杰",
+      "sha256": "ddf45d7798bee46291867bdbf88dc411d29245a5167f3e4cb423b1b9ba36891a",
+      "ai_score": 6.2
+    },
+    {
+      "file": "ZYCD建筑企业全面预算管理下成本控制体系研究_安曼娇.pdf",
+      "school": "燕山大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "ZYCD建筑企业全面预算管理下成本控制体系研究",
+      "author": "安曼娇",
+      "sha256": "d1afa2963bb5ad19ce004a12cd054f4b294d06198b66a76fec1e03c2ffcff9a3",
+      "ai_score": 11.6
+    },
+    {
+      "file": "秦皇岛烟草机械有限责任公司发展战略研究_赵刚.pdf",
+      "school": "燕山大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "秦皇岛烟草机械有限责任公司发展战略研究",
+      "author": "赵刚",
+      "sha256": "8090e9e879ffe0ee4ffdc7ed5a2022192618ccc6c5ab39e8e4ded9598961ab81",
+      "ai_score": 8.7
+    },
+    {
+      "file": "新疆通用航空有限责任公司发展战略研究_徐玮.pdf",
+      "school": "石河子大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "新疆通用航空有限责任公司发展战略研究",
+      "author": "徐玮",
+      "sha256": "4e4993e86d04d671a3d2198388da0bc857db037cbf8055bb57982cc9786739a1",
+      "ai_score": 6.0
+    },
+    {
+      "file": "科神股份公司绩效管理研究_王少华.pdf",
+      "school": "石河子大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "科神股份公司绩效管理研究",
+      "author": "王少华",
+      "sha256": "1192a4e307e38f5786e60db2ba87a9649477d271e5eae285bc29d2e3c5f10b1a",
+      "ai_score": 6.1
+    },
+    {
+      "file": "鲁南地勘院地质服务业务竞争战略研究_袁振兴.pdf",
+      "school": "石河子大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "鲁南地勘院地质服务业务竞争战略研究",
+      "author": "袁振兴",
+      "sha256": "a93a50ef6f0c67e344e01a39fbb2b5d3c8994205b5cc42a1d8e23350fa0d3bba",
+      "ai_score": 4.8
+    },
+    {
+      "file": "CQ石化公司全面预算管理优化研究_景卓艳.pdf",
+      "school": "西北大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "CQ石化公司全面预算管理优化研究",
+      "author": "景卓艳",
+      "sha256": "aed578d1686cf226d432095b357854e59368b00bec4ee72bbcc4d253e4698259",
+      "ai_score": 5.7
+    },
+    {
+      "file": "A公司研发人员绩效考核体系改进研究_韩毅.pdf",
+      "school": "西安电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "A公司研发人员绩效考核体系改进研究",
+      "author": "韩毅",
+      "sha256": "e2150928f576e618bcf270c965b35fc022b2cc4ed9564eabd7a794a60bde0864",
+      "ai_score": 8.4
+    },
+    {
+      "file": "ZG集团公司发展战略研究_魏阳.pdf",
+      "school": "西安电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "ZG集团公司发展战略研究",
+      "author": "魏阳",
+      "sha256": "0263d7dff3d0fb11d1d17d6b83f9df4612d6821bd38bce4e7d651480e79250c6",
+      "ai_score": 9.3
+    },
+    {
+      "file": "陕西延长石油矿业公司发展战略研究_王珲.pdf",
+      "school": "西安电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "陕西延长石油矿业公司发展战略研究",
+      "author": "王珲",
+      "sha256": "ac3a0b2186aaf97975f761a7d3dd7764a16ea187fc7c8c7eaa41e9dc56f831d4",
+      "ai_score": 6.4
+    },
+    {
+      "file": "BSG公司国内市场营销策略优化研究_许建国.pdf",
+      "school": "西安石油大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "BSG公司国内市场营销策略优化研究",
+      "author": "许建国",
+      "sha256": "539702f70549ef1cacd73a4a30aee08207004b55966ec0acf54d5cb8c9dd02b7",
+      "ai_score": 4.5
+    },
+    {
+      "file": "BSG连续油管西部市场销售策略研究_张选龙.pdf",
+      "school": "西安石油大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "BSG连续油管西部市场销售策略研究",
+      "author": "张选龙",
+      "sha256": "c6c967c6ea8a537d1baaff2cab9ebac01d25c1240bb59b3b96fae11675e07c7c",
+      "ai_score": 4.1
+    },
+    {
+      "file": "三一重工股份有限公司东南亚市场营销战略研究_杨富滨.pdf",
+      "school": "西安石油大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "三一重工股份有限公司东南亚市场营销战略研究",
+      "author": "杨富滨",
+      "sha256": "cc5e1d4557263be3e2b10c5fe70f92d486c515f412ce6a0a322f663ab4945568",
+      "ai_score": 6.3
+    },
+    {
+      "file": "TK集团员工绩效考核体系优化研究_王秋实.pdf",
+      "school": "西安科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "TK集团员工绩效考核体系优化研究",
+      "author": "王秋实",
+      "sha256": "18b3052183a5ede3dfe77d1e7baa6e1fbda36c3e6d09fa59d7d00d7e8dbb3699",
+      "ai_score": 5.1
+    },
+    {
+      "file": "基于KPI的M公司员工绩效考核体系优化研究_韩宪涛.pdf",
+      "school": "西安科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "基于KPI的M公司员工绩效考核体系优化研究",
+      "author": "韩宪涛",
+      "sha256": "c56a831374045066879264c58bb0f64ff90d5279a6d351ee83d1deb7110434f2",
+      "ai_score": 5.3
+    },
+    {
+      "file": "郭家湾煤矿分公司员工幸福感提升分析_胡林.pdf",
+      "school": "西安科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "郭家湾煤矿分公司员工幸福感提升分析",
+      "author": "胡林",
+      "sha256": "6dd0b741debc3a45ece17c29ae7c28475d04c1811dda820cd5c06c33dff1d584",
+      "ai_score": 20.8
+    },
+    {
+      "file": "S公司员工绩效管理研究_张爽.pdf",
+      "school": "辽宁石油化工大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "S公司员工绩效管理研究",
+      "author": "张爽",
+      "sha256": "3e941dbb6bc4e0cb9e20f9b78bd355104b0cc5ef05c5ea515493e322d1c6b45b",
+      "ai_score": 7.3
+    },
+    {
+      "file": "沈阳ZK公司员工绩效考核体系优化研究_韩旭.pdf",
+      "school": "辽宁石油化工大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "沈阳ZK公司员工绩效考核体系优化研究",
+      "author": "韩旭",
+      "sha256": "26e927625369414a1cd7a3bc443f131e65fcc653cc3ed5839591723e1f36f323",
+      "ai_score": 7.5
+    },
+    {
+      "file": "PM集团X煤矿绩效考核体系研究_郑萌萌.pdf",
+      "school": "郑州大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "PM集团X煤矿绩效考核体系研究",
+      "author": "郑萌萌",
+      "sha256": "8c4770bd0dcdf29a7978ad94cfc37d4b579571a79a41b2acdca5a30ea9fb195e",
+      "ai_score": 4.8
+    },
+    {
+      "file": "YD置业公司发展战略研究_段静.pdf",
+      "school": "郑州大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "YD置业公司发展战略研究",
+      "author": "段静",
+      "sha256": "939ea0e98a05fa7010147afc9bae56d5f8456e4709a7a892de8ccbf976c99304",
+      "ai_score": 7.3
+    },
+    {
+      "file": "郑州西电电气有限公司发展战略转型研究_张杰兰.pdf",
+      "school": "郑州大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "郑州西电电气有限公司发展战略转型研究",
+      "author": "张杰兰",
+      "sha256": "0deea1ff2f7fa5eb62e7bcf0ef05d5275cd3abe83ccae2c178a98bf5e19898f7",
+      "ai_score": 6.4
+    },
+    {
+      "file": "农业银行JM支行员工绩效考核改进方案研究_陈艳.pdf",
+      "school": "青岛大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "农业银行JM支行员工绩效考核改进方案研究",
+      "author": "陈艳",
+      "sha256": "b8f7bdd6fe81cceb37eed8ee825c1c1a9ad35e373a209b9420d5a5bfd693a8e1",
+      "ai_score": 6.0
+    },
+    {
+      "file": "工商银行潍坊GM支行业绩评价方法研究_秦峰.pdf",
+      "school": "青岛大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "工商银行潍坊GM支行业绩评价方法研究",
+      "author": "秦峰",
+      "sha256": "8aa17b34eda1f6dfabfc9633ce41db985af92dfeb51e7aff195766d0ea8266cb",
+      "ai_score": 6.5
+    }
+  ],
+  "validation": [
+    {
+      "file": "PF银行主营业务的营销策略研究_李泽强.pdf",
+      "school": "东北农业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "PF银行主营业务的营销策略研究",
+      "author": "李泽强",
+      "sha256": "1798349381e10f7b08ace0b0d848cb5e85ac00b1789c33ecaf58dd0efa22fe59",
+      "ai_score": 6.4
+    },
+    {
+      "file": "山东ZC公司协同项目管理软件新产品营销策略研究_李帅.pdf",
+      "school": "东北农业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "山东ZC公司协同项目管理软件新产品营销策略研究",
+      "author": "李帅",
+      "sha256": "e252d4a4558907e3b550378514ec2d323b4946b97abcbae02c14b009ac0f7218",
+      "ai_score": 5.6
+    },
+    {
+      "file": "CX中心知识型员工激励问题及对策研究_郭维茜.pdf",
+      "school": "云南财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "CX中心知识型员工激励问题及对策研究",
+      "author": "郭维茜",
+      "sha256": "33872d0b2703eb90c7459a05636b91274778c49fdc78e11f7386faaceebe98e2",
+      "ai_score": 4.4
+    },
+    {
+      "file": "房地产企业并购目标选择研究_崔云峰.pdf",
+      "school": "云南财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "房地产企业并购目标选择研究",
+      "author": "崔云峰",
+      "sha256": "dcf79bef6b96019f90aa439d27c8d3e7f9be03d31fa1bba3cb6863c4a2117b5c",
+      "ai_score": 5.7
+    },
+    {
+      "file": "红河税务系统绩效管理优化研究_黄欢.pdf",
+      "school": "云南财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "红河税务系统绩效管理优化研究",
+      "author": "黄欢",
+      "sha256": "4061c3127b259b5d9c511d4d4cc2b4b6189378d8a20e454675f14ad1d67cd99c",
+      "ai_score": 6.1
+    },
+    {
+      "file": "杰必机电配件有限公司发展战略研究_龙明前.pdf",
+      "school": "兰州大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "杰必机电配件有限公司发展战略研究",
+      "author": "龙明前",
+      "sha256": "90500a11c40f6372cad9f7a6f109f3867e9e0fc0120b19b60fd073dd351e5605",
+      "ai_score": 4.6
+    },
+    {
+      "file": "格力电器多元化并购的绩效分析_王科军.pdf",
+      "school": "兰州大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "格力电器多元化并购的绩效分析",
+      "author": "王科军",
+      "sha256": "ac6821880f642d26b0ab6f388c8bd1ca17c8f81a310972cb140e068677c61ccb",
+      "ai_score": 8.3
+    },
+    {
+      "file": "深圳燃气集团LNG业务竞争战略研究_龚翔.pdf",
+      "school": "兰州大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "深圳燃气集团LNG业务竞争战略研究",
+      "author": "龚翔",
+      "sha256": "1292829d97012bfe2535838e3e9a8dddb4b8ee1a13e431289580ef7e4ea587ed",
+      "ai_score": 4.6
+    },
+    {
+      "file": "GS酒店经营战略研究_胡毅蓉.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "GS酒店经营战略研究",
+      "author": "胡毅蓉",
+      "sha256": "19f802a4ca4cc6067951a2529a5143b5ec0e6a98b46792567dd9d6b473d8bdb3",
+      "ai_score": 3.9
+    },
+    {
+      "file": "J公司经营战略研究_陈金辉.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "J公司经营战略研究",
+      "author": "陈金辉",
+      "sha256": "13b42f3dbca6fdd8ddc3bb9c77ab8a57994d8cc546c82b05012f3621b578a8f1",
+      "ai_score": 9.1
+    },
+    {
+      "file": "K公司发展战略研究_张伟明.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "K公司发展战略研究",
+      "author": "张伟明",
+      "sha256": "e41f31ad689e83a9c2977f933547af92a583de93990c596a1ee27601259b3d9e",
+      "ai_score": 6.3
+    },
+    {
+      "file": "LG地产企业发展战略研究_许锐.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "LG地产企业发展战略研究",
+      "author": "许锐",
+      "sha256": "effde70fcf309a3a24c9d7956febad59eebdda2b683ab5a3d19d5a4e275a98ba",
+      "ai_score": 7.1
+    },
+    {
+      "file": "Z公司发展战略研究_吴伟江.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "Z公司发展战略研究",
+      "author": "吴伟江",
+      "sha256": "284f2bd1149dbf1c3fc800008f860a9c8b56b2ea66ca60facd942ce08ac6dce7",
+      "ai_score": 7.2
+    },
+    {
+      "file": "广州福之源公司竞争战略研究_刘正强.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "广州福之源公司竞争战略研究",
+      "author": "刘正强",
+      "sha256": "7195c038d324f1ef4060ffe1f9c92b81ce4f6a81e25aeb917f003c46735f1977",
+      "ai_score": 7.0
+    },
+    {
+      "file": "成通驾校发展战略研究_罗颜.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "成通驾校发展战略研究",
+      "author": "罗颜",
+      "sha256": "08316246d96794e976d5fb0da8555a95eb4ea6b85e7d7bc522959cc541653d99",
+      "ai_score": 9.3
+    },
+    {
+      "file": "智远公司发展战略研究_丁少艳.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "智远公司发展战略研究",
+      "author": "丁少艳",
+      "sha256": "809272d794c165b41275e1be920a75ed99c5eb37ff8f457a1c7741764979123c",
+      "ai_score": 8.0
+    },
+    {
+      "file": "移动互联网背景下M公司的战略转型研究_张伦琼.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "移动互联网背景下M公司的战略转型研究",
+      "author": "张伦琼",
+      "sha256": "323b7798b64b26b7b9766e043946c748f42d4179aa863c0107f521cc1e401910",
+      "ai_score": 7.6
+    },
+    {
+      "file": "课程宝商业计划书_陈环.pdf",
+      "school": "华南理工大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "课程宝商业计划书",
+      "author": "陈环",
+      "sha256": "47f5f4523de6128f955197ddbea80ab1218afbf88da92b31f618ce4f71eff7a2",
+      "ai_score": 3.6
+    },
+    {
+      "file": "分类改革背景下的二类地勘单位岗位和薪酬体系优化——以E地质队为例_甘爱华.pdf",
+      "school": "南京邮电大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "分类改革背景下的二类地勘单位岗位和薪酬体系优化——以E地质队为例",
+      "author": "甘爱华",
+      "sha256": "e13667f42c0f382d3491a4258ba0865d39c3edc13a736b332061d555edf13947",
+      "ai_score": 3.9
+    },
+    {
+      "file": "天乐湖旅游度假区市场发展战略研究_吴晨晨.pdf",
+      "school": "南京邮电大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "天乐湖旅游度假区市场发展战略研究",
+      "author": "吴晨晨",
+      "sha256": "01504992850317e9d634a523d2aeea2deb5b2036a84e04154ac639d1515744df",
+      "ai_score": 4.0
+    },
+    {
+      "file": "安徽强英集团绩效管理体系优化研究_刘娟.pdf",
+      "school": "南京邮电大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "安徽强英集团绩效管理体系优化研究",
+      "author": "刘娟",
+      "sha256": "02402aa427bb60eb8b90559e2056c0335bbdb72a370ff05e56217e2a9bf733c3",
+      "ai_score": 5.6
+    },
+    {
+      "file": "TH石油集团市场营销策略研究_王国庆.pdf",
+      "school": "哈尔滨工业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "TH石油集团市场营销策略研究",
+      "author": "王国庆",
+      "sha256": "5282c4ff13dc7a25ace2e31654ec78e9151f843dd3322ec0004d39424a0bf278",
+      "ai_score": 4.2
+    },
+    {
+      "file": "闫家岗国际温泉度假区营销策略研究_刘颖.pdf",
+      "school": "哈尔滨工业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "闫家岗国际温泉度假区营销策略研究",
+      "author": "刘颖",
+      "sha256": "e9b5115d36219d9d01346f75001e1c949b5fe8189f305a5d6216e4daff931ca1",
+      "ai_score": 7.3
+    },
+    {
+      "file": "JN银行支行行长绩效管理研究_赵润辉.pdf",
+      "school": "山东财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "JN银行支行行长绩效管理研究",
+      "author": "赵润辉",
+      "sha256": "4b4c8b23c28e9a94e288dd01319ccb247496217cc2d120771711e627d4755b54",
+      "ai_score": 5.1
+    },
+    {
+      "file": "基于平衡计分卡的中国银行ZZ支行员工绩效考核体系优化研究_白长青.pdf",
+      "school": "山东财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "基于平衡计分卡的中国银行ZZ支行员工绩效考核体系优化研究",
+      "author": "白长青",
+      "sha256": "2197cda9c7dbb955a9a620325e547fdcc8ebb32048046c220819a5f29d11b478",
+      "ai_score": 7.0
+    },
+    {
+      "file": "基于平衡计分卡的工商银行DZ分行绩效管理优化研究_刘天博.pdf",
+      "school": "山东财经大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "基于平衡计分卡的工商银行DZ分行绩效管理优化研究",
+      "author": "刘天博",
+      "sha256": "a3fe0e48b6252fc40c54e53e20cf02fa575b4dd204fe06443c146e7916943352",
+      "ai_score": 8.0
+    },
+    {
+      "file": "LD车友会网络营销策略研究_刘备.pdf",
+      "school": "广西师范大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "LD车友会网络营销策略研究",
+      "author": "刘备",
+      "sha256": "5102051b58c5969b85a403f500d3745065166acdb98f918067ecccfec21c0cae",
+      "ai_score": 3.4
+    },
+    {
+      "file": "雀巢公司咖啡产品华南市场营销策略研究_利俊东.pdf",
+      "school": "广西师范大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "雀巢公司咖啡产品华南市场营销策略研究",
+      "author": "利俊东",
+      "sha256": "a11a784bd3b7b57f07b2364b8346b775c57cbfcdeaf54814f4c1cb77faeb116d",
+      "ai_score": 3.5
+    },
+    {
+      "file": "CD烟草公司经营绩效评价体系构建研究_赵爽.pdf",
+      "school": "河北地质大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "CD烟草公司经营绩效评价体系构建研究",
+      "author": "赵爽",
+      "sha256": "df02c8618118bc34c9db585156dfdccdf8b5cdadf7d8ac174a2d071a3ab47eff",
+      "ai_score": 13.2
+    },
+    {
+      "file": "石家庄XY艺术学校发展战略研究_马剑桥.pdf",
+      "school": "河北地质大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "石家庄XY艺术学校发展战略研究",
+      "author": "马剑桥",
+      "sha256": "a73b639d0c70533bab4d91cb0a04ea59663b5201d0d52320053d5c9d9ac72910",
+      "ai_score": 5.0
+    },
+    {
+      "file": "BM企业军民融合战略研究_陈子明.pdf",
+      "school": "河北工业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "BM企业军民融合战略研究",
+      "author": "陈子明",
+      "sha256": "f61eadf6e3804345935ec9adcfb88af239f0b98ad9d09f64a697b976833d0f4c",
+      "ai_score": 6.4
+    },
+    {
+      "file": "QS公司固废业务竞争战略研究_鲁旭.pdf",
+      "school": "河北工业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "QS公司固废业务竞争战略研究",
+      "author": "鲁旭",
+      "sha256": "7dd9877892a9220819bb08beb419a051ff514c7d2066d5c1c5658c5ac580f4cc",
+      "ai_score": 5.6
+    },
+    {
+      "file": "建华集团石墨烯业务组合战略研究_赵三记.pdf",
+      "school": "河北工业大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "建华集团石墨烯业务组合战略研究",
+      "author": "赵三记",
+      "sha256": "6015a3244bf53eef9a01b65aebd43009d8eb17d46a5dd80d84bc725e949e8948",
+      "ai_score": 4.3
+    },
+    {
+      "file": "ZK科技服务公司绩效考核再设计_彭虹.pdf",
+      "school": "湖南工业大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "ZK科技服务公司绩效考核再设计",
+      "author": "彭虹",
+      "sha256": "d0630759c84a353d2140e6682a0202e270bdb12662c61bffb3f2ab7e4ad92a02",
+      "ai_score": 8.7
+    },
+    {
+      "file": "株洲市X政府融资平台公司转型发展战略研究_曹东海.pdf",
+      "school": "湖南工业大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "株洲市X政府融资平台公司转型发展战略研究",
+      "author": "曹东海",
+      "sha256": "31cf8a69d8afcb2919d8240f5562a852afe4507e0bff08a681d0cb875acd4a1d",
+      "ai_score": 12.1
+    },
+    {
+      "file": "LX企业营销人员薪酬管理体系优化研究_钱慧.pdf",
+      "school": "湘潭大学",
+      "batch": "batch1_2018_mba_14schools",
+      "year": "2018",
+      "title": "LX企业营销人员薪酬管理体系优化研究",
+      "author": "钱慧",
+      "sha256": "96cce6eb91a153a1bcf872f7910707f8065ad466480a193c650a578b6743c35a",
+      "ai_score": 7.2
+    },
+    {
+      "file": "基于场域理论的长虹集团战略演进研究_陈方春.pdf",
+      "school": "电子科技大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "基于场域理论的长虹集团战略演进研究",
+      "author": "陈方春",
+      "sha256": "edc062fddb26b43eb55d16e1f3fd092653fbc991aa17ec11bb267d0247f9e309",
+      "ai_score": 5.4
+    },
+    {
+      "file": "K家纺公司发展战略研究_黄卯斐.pdf",
+      "school": "西南交通大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "K家纺公司发展战略研究",
+      "author": "黄卯斐",
+      "sha256": "628c6afa4c39b02d1d9896260ae4c2852e8e901bd4db13be87e1945aed28ac40",
+      "ai_score": 10.0
+    },
+    {
+      "file": "W建设项目管理有限公司发展战略研究_阎弘.pdf",
+      "school": "西南交通大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "W建设项目管理有限公司发展战略研究",
+      "author": "阎弘",
+      "sha256": "89d9c97f08326ca7ec58edf85e4f15bd8197e2fdf1a530ec25526c385f84e13c",
+      "ai_score": 5.6
+    },
+    {
+      "file": "中小型大数据软件企业M公司的发展战略研究_陈玲.pdf",
+      "school": "西南交通大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "中小型大数据软件企业M公司的发展战略研究",
+      "author": "陈玲",
+      "sha256": "6921ce11f2df79c7e015f184a82799fbab5f91001a6a15aba03a5c4c5c7f3099",
+      "ai_score": 3.3
+    },
+    {
+      "file": "A科技互联网公司基于OKR的绩效管理优化研究_张颖.pdf",
+      "school": "首都经济贸易大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "A科技互联网公司基于OKR的绩效管理优化研究",
+      "author": "张颖",
+      "sha256": "d2bb43a259d8e6cee9011039c5bb799e2b84a584efa5fbfb0278772c94c0fb73",
+      "ai_score": 6.7
+    },
+    {
+      "file": "BJ新能源汽车公司预算绩效管理提升路径研究_李浩.pdf",
+      "school": "首都经济贸易大学",
+      "batch": "batch2_new_schools",
+      "year": "2018",
+      "title": "BJ新能源汽车公司预算绩效管理提升路径研究",
+      "author": "李浩",
+      "sha256": "cd6d00142be9b88982de3729f6dfeb664a9e9a403271a38274e696685997e381",
+      "ai_score": 7.8
+    }
+  ],
+  "school_counts": {
+    "tuning": 32,
+    "validation": 15
+  },
+  "batch_counts": {
+    "tuning": {
+      "batch1_2018_mba_14schools": 39,
+      "batch2_new_schools": 61
+    },
+    "validation": {
+      "batch1_2018_mba_14schools": 15,
+      "batch2_new_schools": 27
+    }
+  }
+}

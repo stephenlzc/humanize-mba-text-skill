@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-MITNC-1.1
 # Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 
-"""Contract tests for the v2.5 human-corpus calibration (TNR >= 80% at 95% CI)."""
+"""Contract tests for the original 21-paper human-corpus calibration (TNR >= 80% at 95% CI)."""
 
 import importlib.util
 import json
@@ -40,7 +40,7 @@ class CalibrationContractTest(unittest.TestCase):
 
     def test_calibration_meets_target_at_95_percent_ci(self):
         r = self.results
-        self.assertEqual(CALIBRATION["tool_version"], "2.5.0")
+        self.assertEqual(CALIBRATION["tool_version"], "2.6.0")
         self.assertEqual(CALIBRATION["detector_schema_version"], "2.2")
         self.assertEqual(r["n_total"], 31)
         # 只有高质量提取文本进入阴性校准集：21 篇入选，10 篇 OCR/乱码被排除
@@ -79,14 +79,14 @@ class CalibrationContractTest(unittest.TestCase):
             for key in ("text", "body", "prose", "content"):
                 self.assertNotIn(key, r)
 
-    def test_legacy_all_rules_method_had_more_false_positives(self):
+    def test_all_rules_with_formatting_still_has_more_false_positives(self):
         legacy = self.results["legacy_all_rules"]
         self.assertEqual(legacy["high_threshold"], 70.0)
-        self.assertEqual(legacy["false_positive_count"], 5)
-        self.assertEqual(legacy["true_negative_count"], 16)
-        self.assertLess(legacy["true_negative_rate"], 0.80)
+        self.assertEqual(legacy["false_positive_count"], 3)
+        self.assertEqual(legacy["true_negative_count"], 18)
+        self.assertGreater(legacy["false_positive_count"], 0)
         self.assertLess(legacy["true_negative_rate"], self.results["true_negative_rate"])
-        self.assertLess(legacy["wilson_95ci"]["lower"], 0.80)
+        self.assertLess(legacy["wilson_95ci"]["lower"], self.results["wilson_95ci"]["lower"])
 
     def test_formatting_is_reported_separately_from_ai_score(self):
         text = "中国经济 40 年增长 10 %，企业利润 8 亿元。"
